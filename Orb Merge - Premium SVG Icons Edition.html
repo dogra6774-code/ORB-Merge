@@ -1,0 +1,2555 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ORB MERGE — Pro Studio</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Outfit:wght@600;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-navy: #060b16;
+      --neon-cyan: #22d3ee;
+      --neon-pink: #f472b6;
+      --neon-purple: #a855f7;
+      --neon-gold: #fbbf24;
+      --neon-red: #fb7185;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #03060c;
+      font-family: 'Outfit', system-ui, -apple-system, sans-serif;
+      color: #f8fafc;
+      touch-action: none;
+    }
+
+    .font-display {
+      font-family: 'Fredoka', 'Outfit', system-ui, -apple-system, sans-serif;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.025em;
+    }
+
+    .font-num {
+      font-family: 'Fredoka', 'Outfit', system-ui, -apple-system, sans-serif;
+      font-variant-numeric: tabular-nums;
+      font-feature-settings: "tnum" 1, "lnum" 1;
+    }
+
+    /* Main responsive portrait-centered app shell */
+    #app-shell {
+      position: relative;
+      width: 100%;
+      max-width: 440px;
+      height: 100dvh;
+      max-height: 920px;
+      margin: 0 auto;
+      background: radial-gradient(circle at 50% 18%, #101d38 0%, #060b16 62%, #04070f 100%);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 0 80px rgba(34, 211, 238, 0.16), 0 0 0 1px rgba(148, 163, 184, 0.14);
+    }
+
+    @media (min-width: 500px) {
+      body {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: radial-gradient(circle at center, #0c162b 0%, #020409 100%);
+      }
+      #app-shell {
+        height: min(95dvh, 890px);
+        border-radius: 30px;
+      }
+    }
+
+    /* =========================================================
+       1. UNITY-STYLE PRO STUDIO INTRO & LOADING SCREEN
+       ========================================================= */
+    #intro-screen {
+      position: absolute;
+      inset: 0;
+      z-index: 120;
+      background: #000000;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      transition: opacity 0.45s cubic-bezier(0.4, 0, 0.2, 1);
+      will-change: opacity;
+      cursor: pointer;
+    }
+
+    .pro-studio-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      opacity: 0;
+      transform: scale(0.88) translateZ(0);
+      will-change: transform, opacity;
+      animation: introReveal 0.85s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes introReveal {
+      0% { opacity: 0; transform: scale(0.86) translateZ(0); }
+      100% { opacity: 1; transform: scale(1) translateZ(0); }
+    }
+
+    .pro-hex-svg {
+      filter: drop-shadow(0 0 18px rgba(56, 189, 248, 0.85));
+      will-change: transform;
+      animation: hexSpinIn 0.9s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes hexSpinIn {
+      0% { transform: scale(0.72) rotate(-18deg) translateZ(0); }
+      100% { transform: scale(1) rotate(0deg) translateZ(0); }
+    }
+
+    .text-pro {
+      background: linear-gradient(180deg, #ffffff 0%, #e2e8f0 52%, #94a3b8 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .text-studio {
+      background: linear-gradient(180deg, #e0f2fe 0%, #38bdf8 52%, #0284c7 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .studio-flare {
+      position: relative;
+      width: 240px;
+      height: 3px;
+      margin-top: 12px;
+      background: linear-gradient(90deg, transparent 0%, rgba(56, 189, 248, 0.4) 22%, #e0f2fe 50%, rgba(56, 189, 248, 0.4) 78%, transparent 100%);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .studio-flare::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      width: 45%;
+      background: linear-gradient(90deg, transparent, #ffffff, transparent);
+      animation: flareSweep 1.2s ease-in-out infinite;
+    }
+    @keyframes flareSweep {
+      0% { transform: translateX(-120%) translateZ(0); }
+      100% { transform: translateX(320%) translateZ(0); }
+    }
+
+    #loading-bar-wrap {
+      width: 220px;
+      margin-top: 26px;
+      opacity: 0;
+      transform: translateY(8px);
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+    #loading-bar-wrap.active {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* =========================================================
+       2. TITLE SCREEN 3D PERSPECTIVE NEON GRID & ANIMATIONS
+       ========================================================= */
+    .perspective-grid-wrap {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      pointer-events: none;
+      z-index: 0;
+    }
+    .upper-grid {
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(56, 189, 248, 0.055) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(56, 189, 248, 0.055) 1px, transparent 1px);
+      background-size: 36px 36px;
+      mask-image: linear-gradient(to bottom, rgba(0,0,0,0.75) 0%, rgba(0,0,0,0.2) 65%, transparent 100%);
+      -webkit-mask-image: linear-gradient(to bottom, rgba(0,0,0,0.75) 0%, rgba(0,0,0,0.2) 65%, transparent 100%);
+    }
+    .floor-grid-plane {
+      position: absolute;
+      bottom: -40px;
+      left: -50%;
+      width: 200%;
+      height: 44%;
+      background-image:
+        linear-gradient(rgba(56, 189, 248, 0.22) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(56, 189, 248, 0.18) 1px, transparent 1px);
+      background-size: 46px 46px;
+      transform: perspective(360px) rotateX(64deg) translateZ(0);
+      transform-origin: center top;
+      will-change: transform;
+      animation: gridScroll 3.5s linear infinite;
+      mask-image: linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.85) 35%, rgba(0,0,0,0.4) 100%);
+      -webkit-mask-image: linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.85) 35%, rgba(0,0,0,0.4) 100%);
+    }
+    @keyframes gridScroll {
+      0% { transform: perspective(360px) rotateX(64deg) translateY(0) translateZ(0); }
+      100% { transform: perspective(360px) rotateX(64deg) translateY(46px) translateZ(0); }
+    }
+
+    .logo-breathe {
+      will-change: transform, opacity;
+      animation: logoBreathe 3.8s ease-in-out infinite;
+    }
+    @keyframes logoBreathe {
+      0%, 100% { transform: translateY(0px) scale(1) translateZ(0); opacity: 0.96; }
+      50% { transform: translateY(-4px) scale(1.02) translateZ(0); opacity: 1; }
+    }
+
+    .start-pill-outer {
+      position: relative;
+      padding: 3.5px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #22d3ee 0%, #38bdf8 30%, #a855f7 68%, #f472b6 100%);
+      box-shadow: -8px 0 26px rgba(34, 211, 238, 0.36), 8px 0 26px rgba(244, 114, 182, 0.32), 0 8px 24px rgba(0, 0, 0, 0.55);
+      will-change: transform;
+      transition: transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1);
+      cursor: pointer;
+    }
+    .start-pill-outer:hover { transform: scale(1.03) translateZ(0); }
+    .start-pill-outer:active { transform: scale(0.95) translateZ(0); }
+    .start-pill-inner {
+      position: relative;
+      overflow: hidden;
+      border-radius: 999px;
+      background: linear-gradient(180deg, rgba(16, 28, 48, 0.94) 0%, rgba(12, 16, 36, 0.98) 100%);
+      border: 1.5px solid rgba(255, 255, 255, 0.28);
+      padding: 13px 34px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+    }
+    .start-pill-inner::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: -80%;
+      width: 60%;
+      height: 100%;
+      background: linear-gradient(105deg, transparent 20%, rgba(255, 255, 255, 0.26) 50%, transparent 80%);
+      will-change: transform;
+      animation: shimmerSweep 2.8s ease-in-out infinite;
+    }
+    @keyframes shimmerSweep {
+      0% { transform: translateX(0) translateZ(0); }
+      55%, 100% { transform: translateX(360%) translateZ(0); }
+    }
+
+    .menu-action-card {
+      background: linear-gradient(180deg, rgba(32, 46, 74, 0.90) 0%, rgba(15, 23, 42, 0.96) 100%);
+      border: 1.5px solid rgba(125, 211, 252, 0.28);
+      box-shadow: 0 8px 18px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+      transition: transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1), border-color 0.2s ease;
+      cursor: pointer;
+    }
+    .menu-action-card:hover {
+      transform: translateY(-2px) scale(1.03);
+      border-color: rgba(125, 211, 252, 0.65);
+    }
+    .menu-action-card:active {
+      transform: scale(0.93);
+    }
+
+    .daily-strip {
+      background: linear-gradient(90deg, rgba(28, 44, 72, 0.94) 0%, rgba(20, 26, 52, 0.96) 100%);
+      border: 1.5px solid rgba(125, 211, 252, 0.30);
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+      transition: transform 0.15s cubic-bezier(0.34, 1.56, 0.64, 1), border-color 0.2s ease;
+      cursor: pointer;
+    }
+    .daily-strip:hover { border-color: rgba(251, 191, 36, 0.55); transform: scale(1.015); }
+    .daily-strip:active { transform: scale(0.97); }
+      background: linear-gradient(180deg, rgba(38, 54, 84, 0.92) 0%, rgba(18, 28, 48, 0.97) 100%);
+      border: 1px solid rgba(125, 211, 252, 0.32);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+      transition: transform 0.14s cubic-bezier(0.34, 1.56, 0.64, 1), border-color 0.18s ease;
+      cursor: pointer;
+    }
+    .glass-btn:hover { border-color: rgba(56, 189, 248, 0.65); }
+    .glass-btn:active { transform: scale(0.93); }
+
+    @keyframes nextPop {
+      0% { transform: scale(0.5); opacity: 0.4; }
+      65% { transform: scale(1.16); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .next-orb-pop {
+      animation: nextPop 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    /* =========================================================
+       4. COMBO BANNER, FEVER MODE & DANGER STRIPES
+       ========================================================= */
+    .combo-pill {
+      position: absolute;
+      top: 108px;
+      left: 50%;
+      transform: translateX(-50%) scale(0.55);
+      opacity: 0;
+      pointer-events: none;
+      z-index: 30;
+      padding: 2px;
+      border-radius: 16px;
+      background: linear-gradient(90deg, #22d3ee 0%, #818cf8 45%, #f472b6 100%);
+      box-shadow: 0 0 22px rgba(34, 211, 238, 0.45);
+      transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.2s ease;
+    }
+    .combo-pill.show {
+      transform: translateX(-50%) scale(1);
+      opacity: 1;
+    }
+    .combo-pill-inner {
+      background: rgba(15, 23, 42, 0.92);
+      border-radius: 14px;
+      padding: 6px 22px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .danger-striped {
+      background: repeating-linear-gradient(
+        -45deg,
+        rgba(225, 29, 72, 0.94),
+        rgba(225, 29, 72, 0.94) 10px,
+        rgba(159, 18, 57, 0.94) 10px,
+        rgba(159, 18, 57, 0.94) 20px
+      );
+      border: 1px solid rgba(253, 164, 175, 0.72);
+      animation: dangerPulse 0.65s ease-in-out infinite;
+    }
+    @keyframes dangerPulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.76; transform: scale(0.99); }
+    }
+
+    /* =========================================================
+       5. MODALS & GAME OVER POLISH
+       ========================================================= */
+    .modal-backdrop {
+      position: absolute;
+      inset: 0;
+      z-index: 60;
+      background: rgba(5, 9, 20, 0.80);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.24s ease;
+    }
+    .modal-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .modal-card {
+      transform: scale(0.88) translateY(16px);
+      transition: transform 0.32s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .modal-backdrop.open .modal-card {
+      transform: scale(1) translateY(0);
+    }
+
+    .gameover-neon-title {
+      background: linear-gradient(180deg, #fff1f2 0%, #fda4af 45%, #fb7185 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      filter: drop-shadow(0 0 12px rgba(244, 63, 94, 0.72));
+    }
+
+    .gold-score-text {
+      background: linear-gradient(180deg, #fef9c3 0%, #fde047 42%, #f59e0b 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      filter: drop-shadow(0 4px 12px rgba(251, 191, 36, 0.55));
+    }
+
+    @keyframes crackedPulse {
+      0%, 100% { transform: scale(1); opacity: 0.94; }
+      50% { transform: scale(1.07); opacity: 1; }
+    }
+    .cracked-orb-pulse {
+      animation: crackedPulse 1.8s ease-in-out infinite;
+    }
+
+    @keyframes starTwinkle {
+      0%, 100% { opacity: 0.45; transform: scale(0.82) rotate(0deg); }
+      50% { opacity: 1; transform: scale(1.2) rotate(12deg); }
+    }
+    .twinkle-star {
+      animation: starTwinkle 1.6s ease-in-out infinite;
+    }
+
+    .btn-retry-glow {
+      position: relative;
+      overflow: hidden;
+      background: linear-gradient(180deg, #22d3ee 0%, #0284c7 100%);
+      border: 2px solid #fde047;
+      box-shadow: 0 0 18px rgba(34, 211, 238, 0.42), inset 0 1px 2px rgba(255, 255, 255, 0.55);
+      transition: transform 0.14s cubic-bezier(0.34, 1.56, 0.64, 1);
+      cursor: pointer;
+    }
+    .btn-retry-glow:hover { transform: scale(1.02); }
+    .btn-retry-glow:active { transform: scale(0.95); }
+
+    /* Toggle Switch */
+    .toggle-track {
+      width: 48px;
+      height: 26px;
+      border-radius: 999px;
+      background: rgba(51, 65, 85, 0.9);
+      position: relative;
+      transition: background 0.2s ease;
+      cursor: pointer;
+    }
+    .toggle-track.on {
+      background: linear-gradient(90deg, #06b6d4, #8b5cf6);
+    }
+    .toggle-thumb {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #ffffff;
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+      box-shadow: 0 2px 4px rgba(0,0,0,0.4);
+    }
+    .toggle-track.on .toggle-thumb {
+      transform: translateX(22px);
+    }
+
+    .custom-scroll::-webkit-scrollbar { width: 4px; }
+    .custom-scroll::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.3); border-radius: 99px; }
+    .custom-scroll::-webkit-scrollbar-thumb { background: rgba(56, 189, 248, 0.45); border-radius: 99px; }
+
+    #toast {
+      position: absolute;
+      bottom: 22px;
+      left: 50%;
+      transform: translateX(-50%) translateY(80px);
+      z-index: 200;
+      opacity: 0;
+      transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.24s ease;
+      pointer-events: none;
+    }
+    #toast.show {
+      transform: translateX(-50%) translateY(0);
+      opacity: 1;
+    }
+  </style>
+</head>
+<body>
+  <div id="app-shell">
+    <!-- =========================================================
+         2. TITLE SCREEN (PREMIUM SVG ICONS MATCHING 24927.png)
+         ========================================================= -->
+    <div id="title-screen" class="relative flex-1 flex flex-col justify-between p-5 z-10 overflow-hidden">
+      <div class="perspective-grid-wrap">
+        <div class="upper-grid"></div>
+        <div class="floor-grid-plane"></div>
+      </div>
+
+      <canvas id="title-bg-canvas" class="absolute inset-0 w-full h-full pointer-events-none z-[1]"></canvas>
+
+      <!-- Top Bar (Coins + Settings) -->
+      <div class="relative z-10 flex items-center justify-between gap-2">
+        <div class="glass-hud rounded-full px-3.5 py-1.5 flex items-center gap-2">
+          <!-- Golden Coin SVG -->
+          <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none">
+            <defs>
+              <linearGradient id="coinGold" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#fef08a"/>
+                <stop offset="50%" stop-color="#fbbf24"/>
+                <stop offset="100%" stop-color="#d97706"/>
+              </linearGradient>
+            </defs>
+            <circle cx="12" cy="12" r="10" fill="url(#coinGold)" stroke="#fffbeb" stroke-width="1.4"/>
+            <circle cx="12" cy="12" r="6.8" fill="none" stroke="#92400e" stroke-width="1.2" opacity="0.5"/>
+            <path d="M12 7.5V16.5M9.5 9.8C9.5 8.8 10.6 8.2 12 8.2C13.4 8.2 14.3 8.8 14.3 9.7C14.3 10.6 13.5 11.1 12 11.4C10.5 11.7 9.5 12.2 9.5 13.2C9.5 14.2 10.5 14.9 12 14.9C13.5 14.9 14.5 14.2 14.5 13.2" stroke="#78350f" stroke-width="1.5" stroke-linecap="round"/>
+          </svg>
+          <span id="menu-coins" class="font-num text-xs font-extrabold text-yellow-200">0</span>
+        </div>
+
+        <button type="button" onclick="openModal('settings-modal')" class="glass-btn w-9 h-9 rounded-xl flex items-center justify-center" title="Settings">
+          <svg class="w-4 h-4 text-cyan-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"/>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Centerpiece Logo, BEST Pill, PLAY GAME Button & 4 Action Cards -->
+      <div class="relative z-10 flex flex-col items-center justify-center my-auto w-full">
+        <div class="logo-breathe w-full max-w-[320px] mb-3">
+          <svg viewBox="0 0 380 165" class="w-full h-auto overflow-visible">
+            <defs>
+              <linearGradient id="orbGrad1" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#67e8f9" />
+                <stop offset="50%" stop-color="#a855f7" />
+                <stop offset="100%" stop-color="#f472b6" />
+              </linearGradient>
+              <linearGradient id="mergeGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#67e8f9" />
+                <stop offset="45%" stop-color="#a78bfa" />
+                <stop offset="100%" stop-color="#f472b6" />
+              </linearGradient>
+              <radialGradient id="glassO" cx="35%" cy="30%" r="65%">
+                <stop offset="0%" stop-color="rgba(224,242,254,0.9)" />
+                <stop offset="40%" stop-color="rgba(56,189,248,0.45)" />
+                <stop offset="75%" stop-color="rgba(168,85,247,0.42)" />
+                <stop offset="100%" stop-color="rgba(244,114,182,0.5)" />
+              </radialGradient>
+            </defs>
+            <g transform="translate(106, 48)">
+              <circle cx="0" cy="0" r="34" fill="url(#glassO)" stroke="url(#orbGrad1)" stroke-width="3.5" />
+              <circle cx="0" cy="0" r="26" fill="none" stroke="rgba(255,255,255,0.48)" stroke-width="1.2" />
+              <ellipse cx="-11" cy="-12" rx="11" ry="6" transform="rotate(-35 -11 -12)" fill="rgba(255,255,255,0.75)" />
+            </g>
+            <text x="150" y="74" font-family="Fredoka, Outfit, sans-serif" font-weight="700" font-size="70" fill="url(#orbGrad1)" stroke="rgba(255,255,255,0.7)" stroke-width="2" letter-spacing="3">RB</text>
+            <text x="190" y="146" text-anchor="middle" font-family="Fredoka, Outfit, sans-serif" font-weight="700" font-size="66" fill="url(#mergeGrad)" stroke="rgba(255,255,255,0.65)" stroke-width="2" letter-spacing="4">MERGE</text>
+          </svg>
+        </div>
+
+        <!-- Glass BEST Pill with Golden Trophy SVG -->
+        <div class="glass-hud rounded-2xl px-5 py-2 flex items-center gap-2.5 mb-7 border-cyan-300/35">
+          <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none">
+            <defs>
+              <linearGradient id="trophyGold" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#fef08a"/>
+                <stop offset="55%" stop-color="#f59e0b"/>
+                <stop offset="100%" stop-color="#b45309"/>
+              </linearGradient>
+            </defs>
+            <path d="M7 4h10v6a5 5 0 0 1-10 0V4z" fill="url(#trophyGold)" stroke="#fef9c3" stroke-width="1.2"/>
+            <path d="M7 6H4v2a3 3 0 0 0 3 3M17 6h3v2a3 3 0 0 1-3 3" stroke="#fde047" stroke-width="1.7" stroke-linecap="round"/>
+            <path d="M12 15v3M8.5 20h7" stroke="#fde047" stroke-width="2" stroke-linecap="round"/>
+            <path d="M12 6.8l.85 1.72 1.9.28-1.38 1.34.33 1.9L12 11.14l-1.7.9.33-1.9-1.38-1.34 1.9-.28L12 6.8z" fill="#78350f" opacity="0.65"/>
+          </svg>
+          <span class="font-display text-sm font-bold tracking-wider text-white">BEST:</span>
+          <span id="menu-best-score" class="font-num text-base font-extrabold text-amber-300">0</span>
+        </div>
+
+        <!-- Double-Border Cyan-to-Magenta PLAY GAME Button -->
+        <button type="button" onclick="startGame()" class="start-pill-outer mb-7 w-full max-w-[290px]">
+          <div class="start-pill-inner">
+            <svg class="w-7 h-7 shrink-0" viewBox="0 0 24 24" fill="none">
+              <defs>
+                <linearGradient id="playTri" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stop-color="#ffffff"/>
+                  <stop offset="50%" stop-color="#67e8f9"/>
+                  <stop offset="100%" stop-color="#0ea5e9"/>
+                </linearGradient>
+              </defs>
+              <path d="M6.5 4.2c0-.9 1-1.45 1.77-.98l12.4 7.8c.72.45.72 1.51 0 1.96l-12.4 7.8c-.77.47-1.77-.08-1.77-.98V4.2z" fill="url(#playTri)" stroke="#e0f2fe" stroke-width="1"/>
+            </svg>
+            <span class="font-display text-2xl font-bold tracking-[0.08em] text-white">PLAY GAME</span>
+          </div>
+        </button>
+
+        <!-- 4 Rounded Square Glass Action Cards -->
+        <div class="grid grid-cols-4 gap-2.5 w-full max-w-[336px]">
+          <!-- SKINS -->
+          <button type="button" onclick="openModal('skins-modal')" class="menu-action-card rounded-2xl py-3 px-1 flex flex-col items-center justify-center gap-1.5">
+            <svg class="w-8 h-8" viewBox="0 0 24 24" fill="none">
+              <defs>
+                <linearGradient id="brushGrad" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stop-color="#e9d5ff"/>
+                  <stop offset="55%" stop-color="#a855f7"/>
+                  <stop offset="100%" stop-color="#ec4899"/>
+                </linearGradient>
+              </defs>
+              <path d="M18.3 3.7a2.4 2.4 0 0 1 0 3.4l-6.1 6.1-3.4-3.4 6.1-6.1a2.4 2.4 0 0 1 3.4 0z" fill="url(#brushGrad)" stroke="#f5d0fe" stroke-width="1.2"/>
+              <path d="M8.8 9.8l3.4 3.4-1.8 1.8c-1.1 1.1-.8 2.9-.8 2.9s-1.8.3-2.9-.8l-1.5-1.5c-.6-.6-.6-1.6 0-2.2l3.6-3.6z" fill="#c084fc" stroke="#f3e8ff" stroke-width="1.2"/>
+              <path d="M4.5 19.5c1.5 0 2.5-.8 2.5-2" stroke="#f472b6" stroke-width="1.8" stroke-linecap="round"/>
+            </svg>
+            <span class="text-[9px] font-extrabold tracking-wider text-slate-200">SKINS</span>
+          </button>
+
+          <!-- EVOLUTION / TROPHY -->
+          <button type="button" onclick="openModal('evolution-modal')" class="menu-action-card rounded-2xl py-3 px-1 flex flex-col items-center justify-center gap-1.5">
+            <svg class="w-8 h-8" viewBox="0 0 24 24" fill="none">
+              <path d="M7 4h10v6a5 5 0 0 1-10 0V4z" fill="url(#trophyGold)" stroke="#fef9c3" stroke-width="1.2"/>
+              <path d="M7 6H4v2a3 3 0 0 0 3 3M17 6h3v2a3 3 0 0 1-3 3" stroke="#fde047" stroke-width="1.7" stroke-linecap="round"/>
+              <path d="M12 15v3M8.5 20h7" stroke="#fde047" stroke-width="2" stroke-linecap="round"/>
+              <path d="M12 6.8l.85 1.72 1.9.28-1.38 1.34.33 1.9L12 11.14l-1.7.9.33-1.9-1.38-1.34 1.9-.28L12 6.8z" fill="#78350f" opacity="0.65"/>
+            </svg>
+            <span class="text-[9px] font-extrabold tracking-wider text-slate-200">EVOLVE</span>
+          </button>
+
+          <!-- HOW TO PLAY -->
+          <button type="button" onclick="openModal('howto-modal')" class="menu-action-card rounded-2xl py-3 px-1 flex flex-col items-center justify-center gap-1.5">
+            <svg class="w-8 h-8" viewBox="0 0 24 24" fill="none">
+              <defs>
+                <linearGradient id="helpGrad" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stop-color="#e0f2fe"/>
+                  <stop offset="55%" stop-color="#67e8f9"/>
+                  <stop offset="100%" stop-color="#0284c7"/>
+                </linearGradient>
+              </defs>
+              <circle cx="12" cy="12" r="9.5" fill="url(#helpGrad)" stroke="#ffffff" stroke-width="1.2"/>
+              <path d="M9.6 9.3a2.6 2.6 0 0 1 4.9.9c0 1.6-2.4 2-2.4 3.6" stroke="#0f172a" stroke-width="2.1" stroke-linecap="round"/>
+              <circle cx="12.1" cy="17.2" r="1.15" fill="#0f172a"/>
+            </svg>
+            <span class="text-[9px] font-extrabold tracking-wider text-slate-200">HOW TO</span>
+          </button>
+
+          <!-- SOUND -->
+          <button type="button" id="title-sound-card" onclick="toggleQuickMute()" class="menu-action-card rounded-2xl py-3 px-1 flex flex-col items-center justify-center gap-1.5">
+            <span id="title-sound-icon" class="flex items-center justify-center"></span>
+            <span class="text-[9px] font-extrabold tracking-wider text-slate-200">SOUND</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Bottom DAILY REWARDS Strip with Treasure Chest SVG + 4 Mini Orb Previews -->
+      <button type="button" onclick="claimDailyReward()" class="daily-strip relative z-10 w-full rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 shrink-0">
+          <!-- Detailed Golden-Purple Treasure Chest SVG -->
+          <svg class="w-9 h-9 shrink-0" viewBox="0 0 36 36" fill="none">
+            <defs>
+              <linearGradient id="chestLid" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#c084fc"/>
+                <stop offset="100%" stop-color="#6b21a8"/>
+              </linearGradient>
+              <linearGradient id="chestBody" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#9333ea"/>
+                <stop offset="100%" stop-color="#4c1d95"/>
+              </linearGradient>
+            </defs>
+            <rect x="4" y="15" width="28" height="15" rx="3" fill="url(#chestBody)" stroke="#fbbf24" stroke-width="2"/>
+            <path d="M5 15c0-4.4 3.6-8 8-8h10c4.4 0 8 3.6 8 8H5z" fill="url(#chestLid)" stroke="#fde047" stroke-width="2"/>
+            <rect x="10" y="7" width="3" height="23" fill="#fbbf24" opacity="0.85"/>
+            <rect x="23" y="7" width="3" height="23" fill="#fbbf24" opacity="0.85"/>
+            <rect x="14.5" y="14" width="7" height="6.5" rx="1.5" fill="#fde047" stroke="#92400e" stroke-width="1.2"/>
+            <circle cx="18" cy="17.2" r="1.2" fill="#78350f"/>
+          </svg>
+          <div class="text-left leading-tight">
+            <div class="font-display text-xs font-bold tracking-wider text-white">DAILY</div>
+            <div class="font-display text-xs font-bold tracking-wider text-amber-300">REWARDS</div>
+          </div>
+          <svg class="w-4 h-4 text-slate-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="9 18 15 12 9 6"/>
+          </svg>
+        </div>
+
+        <!-- 4 Mini Glowing Orb Square Previews -->
+        <div class="flex items-center gap-1.5 relative">
+          <span id="daily-dot" class="hidden absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-cyan-400 shadow-[0_0_8px_#22d3ee] z-10"></span>
+          <div class="w-9 h-9 rounded-xl bg-slate-900/80 border border-cyan-400/70 flex items-center justify-center">
+            <span class="w-5 h-5 rounded-full bg-gradient-to-br from-cyan-200 via-cyan-400 to-blue-600 shadow-[0_0_8px_rgba(34,211,238,0.8)]"></span>
+          </div>
+          <div class="w-9 h-9 rounded-xl bg-slate-900/80 border border-purple-400/50 flex items-center justify-center">
+            <span class="w-5 h-5 rounded-full bg-gradient-to-br from-purple-200 via-purple-400 to-fuchsia-600 shadow-[0_0_8px_rgba(168,85,247,0.7)]"></span>
+          </div>
+          <div class="w-9 h-9 rounded-xl bg-slate-900/80 border border-amber-400/50 flex items-center justify-center">
+            <span class="w-5 h-5 rounded-full bg-gradient-to-br from-yellow-100 via-amber-400 to-orange-600 shadow-[0_0_8px_rgba(251,191,36,0.7)]"></span>
+          </div>
+          <div class="w-9 h-9 rounded-xl bg-slate-900/80 border border-rose-400/50 flex items-center justify-center">
+            <span class="w-5 h-5 rounded-full bg-gradient-to-br from-rose-200 via-rose-400 to-red-600 shadow-[0_0_8px_rgba(244,63,94,0.7)]"></span>
+          </div>
+        </div>
+      </button>
+    </div>
+
+    <!-- =========================================================
+         3. GAMEPLAY SCREEN (WITH PREMIUM SVG HUD & POWER-UPS)
+         ========================================================= -->
+    <div id="game-screen" class="relative flex-1 flex flex-col justify-between p-3 z-10 hidden">
+      <!-- Top Frosted Glass HUD -->
+      <div class="glass-hud rounded-2xl px-3.5 py-2 flex items-center justify-between gap-2 relative z-20">
+        <div>
+          <div class="flex items-baseline gap-2">
+            <span class="font-display text-xs font-bold tracking-wider text-slate-300">SCORE:</span>
+            <span id="hud-score" class="font-num text-2xl font-bold text-white leading-none">0</span>
+          </div>
+          <div class="flex items-center gap-2.5 text-xs font-semibold text-slate-400 mt-0.5">
+            <span>BEST: <span id="hud-best" class="font-num text-slate-200 font-bold">0</span></span>
+            <span class="inline-flex items-center gap-1 text-amber-300">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none">
+                <circle cx="12" cy="12" r="10" fill="url(#coinGold)" stroke="#fffbeb" stroke-width="1.5"/>
+              </svg>
+              <span id="hud-coins" class="font-num font-bold">0</span>
+            </span>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-1.5">
+          <button type="button" onclick="toggleQuickMute()" class="glass-btn w-9 h-9 rounded-full flex items-center justify-center" title="Sound">
+            <span id="hud-sound-icon" class="flex items-center justify-center"></span>
+          </button>
+          <button type="button" onclick="startGame()" class="glass-btn w-9 h-9 rounded-full flex items-center justify-center" title="Restart">
+            <svg class="w-4 h-4 text-cyan-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 12a9 9 0 1 0 3-6.7L3 8"/>
+              <path d="M3 3v5h5"/>
+            </svg>
+          </button>
+          <button type="button" onclick="pauseGame()" class="glass-btn w-10 h-10 rounded-full flex items-center justify-center" title="Pause">
+            <svg class="w-4 h-4 text-white" viewBox="0 0 24 24" fill="currentColor">
+              <rect x="6" y="4" width="4.5" height="16" rx="1.5"/>
+              <rect x="13.5" y="4" width="4.5" height="16" rx="1.5"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- NEXT Orb Pill -->
+      <div class="absolute top-[86px] right-4 z-20 glass-hud rounded-full pl-3.5 pr-2 py-1 flex items-center gap-2 pointer-events-none">
+        <span class="text-[11px] font-extrabold tracking-wider text-slate-300">NEXT:</span>
+        <div id="next-orb-wrap" class="w-7 h-7 flex items-center justify-center">
+          <canvas id="next-orb-canvas" width="32" height="32" class="w-7 h-7"></canvas>
+        </div>
+      </div>
+
+      <!-- COMBO / FEVER Pill -->
+      <div id="combo-pill" class="combo-pill">
+        <div class="combo-pill-inner">
+          <span id="combo-pill-text" class="font-display text-lg font-bold text-amber-300 tracking-wider">COMBO x2!</span>
+          <svg class="w-5 h-5 text-amber-300" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M12 2L14.5 9.5L22 12L14.5 14.5L12 22L9.5 14.5L2 12L9.5 9.5L12 2Z"/>
+          </svg>
+        </div>
+      </div>
+
+      <!-- Danger Banner with Warning Triangle SVG -->
+      <div id="danger-banner" class="hidden absolute top-[84px] left-4 right-4 z-30 danger-striped rounded-xl px-3 py-1.5 flex items-center justify-center gap-2 pointer-events-none">
+        <svg class="w-4 h-4 text-amber-200 shrink-0" viewBox="0 0 24 24" fill="none">
+          <path d="M12 3L2 20h20L12 3z" fill="#fbbf24" stroke="#fff7ed" stroke-width="1.5" stroke-linejoin="round"/>
+          <path d="M12 9v5" stroke="#7f1d1d" stroke-width="2.2" stroke-linecap="round"/>
+          <circle cx="12" cy="17" r="1.2" fill="#7f1d1d"/>
+        </svg>
+        <span class="font-display text-xs font-bold tracking-wider text-white">DANGER! OVERFLOWING</span>
+        <span id="danger-timer-text" class="font-display text-xs font-bold text-amber-200">3.0s</span>
+      </div>
+
+      <!-- Zap Banner -->
+      <div id="zap-banner" class="hidden absolute top-[84px] left-1/2 -translate-x-1/2 z-30 bg-cyan-400/95 border border-white rounded-full px-4 py-1 shadow-[0_0_20px_rgba(34,211,238,0.85)] whitespace-nowrap pointer-events-none flex items-center gap-1.5">
+        <svg class="w-3.5 h-3.5 text-slate-950" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M13 2L4 14h6l-1 8 9-12h-6l1-8z"/>
+        </svg>
+        <span class="font-display text-[11px] font-bold tracking-wider text-slate-950">TAP ANY ORB TO VAPORIZE!</span>
+      </div>
+
+      <!-- Physics Canvas -->
+      <div id="canvas-wrap" class="relative flex-1 w-full flex items-center justify-center overflow-hidden -mt-1">
+        <canvas id="game-canvas" class="w-full h-full block cursor-pointer"></canvas>
+      </div>
+
+      <!-- Bottom Power-up Bar (Custom SVG Icons) -->
+      <div class="grid grid-cols-4 gap-2 mt-1.5 relative z-20">
+        <button type="button" onclick="useShakePowerup()" class="glass-btn rounded-xl py-2 px-1 flex flex-col items-center justify-center relative">
+          <svg class="w-5 h-5 text-cyan-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="7" y="4" width="10" height="16" rx="2" transform="rotate(-10 12 12)"/>
+            <path d="M3 9c-.6 2-.6 4 0 6M21 9c.6 2 .6 4 0 6"/>
+          </svg>
+          <span class="text-[9px] font-extrabold text-cyan-200 tracking-wider mt-0.5">SHAKE</span>
+          <span id="shake-badge" class="absolute -top-1.5 -right-1 bg-cyan-400 text-slate-950 text-[8px] font-black px-1.5 py-0.5 rounded-full shadow">2 FREE</span>
+        </button>
+
+        <button type="button" onclick="toggleZapPowerup()" class="glass-btn rounded-xl py-2 px-1 flex flex-col items-center justify-center relative">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none">
+            <path d="M13 2L4 14h6l-1 8 9-12h-6l1-8z" fill="#f472b6" stroke="#fdf2f8" stroke-width="1.2" stroke-linejoin="round"/>
+          </svg>
+          <span class="text-[9px] font-extrabold text-pink-200 tracking-wider mt-0.5">ZAP</span>
+          <span id="zap-badge" class="absolute -top-1.5 -right-1 bg-pink-500 text-white text-[8px] font-black px-1.5 py-0.5 rounded-full shadow">1 FREE</span>
+        </button>
+
+        <button type="button" onclick="openModal('evolution-modal')" class="glass-btn rounded-xl py-2 px-1 flex flex-col items-center justify-center">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none">
+            <path d="M7 4h10v6a5 5 0 0 1-10 0V4z" fill="url(#trophyGold)" stroke="#fef9c3" stroke-width="1.2"/>
+            <path d="M12 15v3M8.5 20h7" stroke="#fde047" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+          <span class="text-[9px] font-extrabold text-amber-200 tracking-wider mt-0.5">EVOLVE</span>
+        </button>
+
+        <button type="button" onclick="openModal('skins-modal')" class="glass-btn rounded-xl py-2 px-1 flex flex-col items-center justify-center">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none">
+            <path d="M18.3 3.7a2.4 2.4 0 0 1 0 3.4l-6.1 6.1-3.4-3.4 6.1-6.1a2.4 2.4 0 0 1 3.4 0z" fill="url(#brushGrad)" stroke="#f5d0fe" stroke-width="1.2"/>
+            <path d="M8.8 9.8l3.4 3.4-1.8 1.8c-1.1 1.1-.8 2.9-.8 2.9s-1.8.3-2.9-.8l-1.5-1.5c-.6-.6-.6-1.6 0-2.2l3.6-3.6z" fill="#c084fc"/>
+          </svg>
+          <span class="text-[9px] font-extrabold text-purple-200 tracking-wider mt-0.5">SKINS</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- =========================================================
+         4. HOW TO PLAY MODAL
+         ========================================================= -->
+    <div id="howto-modal" class="modal-backdrop">
+      <div class="modal-card glass-panel relative w-full max-w-[345px] rounded-3xl p-5">
+        <button type="button" onclick="closeModal('howto-modal')" class="absolute top-3.5 left-3.5 w-8 h-8 rounded-full flex items-center justify-center text-slate-300 hover:text-white hover:bg-white/10">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+        </button>
+        <button type="button" onclick="closeModal('howto-modal')" class="absolute top-3.5 right-3.5 w-8 h-8 rounded-full flex items-center justify-center text-slate-400 hover:text-white hover:bg-white/10">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+        <h2 class="font-display text-2xl font-bold text-center text-cyan-300 tracking-wider mb-4">HOW TO PLAY</h2>
+        <div class="space-y-3 text-xs text-slate-200">
+          <div class="bg-slate-900/70 border border-slate-700/60 rounded-2xl p-3 flex items-center gap-3">
+            <div class="w-8 h-8 rounded-full bg-cyan-500/20 border border-cyan-400 text-cyan-300 font-display font-bold flex items-center justify-center shrink-0">1</div>
+            <div><div class="font-bold text-white">TAP &amp; AIM</div><div class="text-slate-400">Drag left or right and release to drop the glowing orb.</div></div>
+          </div>
+          <div class="bg-slate-900/70 border border-slate-700/60 rounded-2xl p-3 flex items-center gap-3">
+            <div class="w-8 h-8 rounded-full bg-pink-500/20 border border-pink-400 text-pink-300 font-display font-bold flex items-center justify-center shrink-0">2</div>
+            <div><div class="font-bold text-white">MERGE SAME ORBS</div><div class="text-slate-400">Combine two matching orbs to evolve them and build combos!</div></div>
+          </div>
+          <div class="bg-slate-900/70 border border-slate-700/60 rounded-2xl p-3 flex items-center gap-3">
+            <div class="w-8 h-8 rounded-full bg-amber-500/20 border border-amber-400 text-amber-300 font-display font-bold flex items-center justify-center shrink-0">3</div>
+            <div><div class="font-bold text-white">REACH GOLDEN ORB</div><div class="text-slate-400">Keep orbs below the red danger line and chase the Level 10 Orb.</div></div>
+          </div>
+        </div>
+        <button type="button" onclick="closeModal('howto-modal')" class="btn-retry-glow w-full mt-4 py-3 rounded-xl font-display text-sm font-bold tracking-wider text-white">GOT IT!</button>
+      </div>
+    </div>
+
+    <!-- =========================================================
+         5. ORB EVOLUTION MODAL
+         ========================================================= -->
+    <div id="evolution-modal" class="modal-backdrop">
+      <div class="modal-card glass-panel relative w-full max-w-[355px] max-h-[82dvh] rounded-3xl p-5 flex flex-col">
+        <button type="button" onclick="closeModal('evolution-modal')" class="absolute top-3.5 left-3.5 w-8 h-8 rounded-full flex items-center justify-center text-slate-300 hover:text-white hover:bg-white/10">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+        </button>
+        <button type="button" onclick="closeModal('evolution-modal')" class="absolute top-3.5 right-3.5 w-8 h-8 rounded-full flex items-center justify-center text-slate-400 hover:text-white hover:bg-white/10">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+        <h2 class="font-display text-2xl font-bold text-center text-amber-300 tracking-wider mb-3">ORB EVOLUTION</h2>
+        <div id="evolution-grid" class="grid grid-cols-2 gap-2.5 overflow-y-auto custom-scroll pr-1 flex-1"></div>
+      </div>
+    </div>
+
+    <!-- =========================================================
+         6. SKINS SHOP MODAL
+         ========================================================= -->
+    <div id="skins-modal" class="modal-backdrop">
+      <div class="modal-card glass-panel relative w-full max-w-[355px] max-h-[85dvh] rounded-3xl p-5 flex flex-col">
+        <button type="button" onclick="closeModal('skins-modal')" class="absolute top-3.5 left-3.5 w-8 h-8 rounded-full flex items-center justify-center text-slate-300 hover:text-white hover:bg-white/10">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+        </button>
+        <button type="button" onclick="closeModal('skins-modal')" class="absolute top-3.5 right-3.5 w-8 h-8 rounded-full flex items-center justify-center text-slate-400 hover:text-white hover:bg-white/10">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+        <div class="flex items-center justify-between px-7 mb-3">
+          <h2 class="font-display text-xl font-bold text-purple-300 tracking-wider">ORB SKINS</h2>
+          <div class="glass-hud rounded-full px-2.5 py-1 text-xs font-num font-bold text-amber-300 flex items-center gap-1">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" fill="url(#coinGold)" stroke="#fffbeb" stroke-width="1.5"/></svg>
+            <span id="skins-coins">0</span>
+          </div>
+        </div>
+        <div id="skins-grid" class="grid grid-cols-3 gap-2 mb-3"></div>
+        <div class="bg-slate-950/60 border border-slate-700/60 rounded-2xl p-2.5 text-center mb-3">
+          <canvas id="skin-preview-canvas" width="240" height="72" class="w-full h-[64px] mx-auto"></canvas>
+          <div id="skin-preview-name" class="text-[11px] font-bold text-cyan-200 mt-1"></div>
+        </div>
+        <button type="button" id="skin-action-btn" onclick="handleSkinAction()" class="btn-retry-glow w-full py-3 rounded-xl font-display text-sm font-bold tracking-wider text-white">EQUIP THEME</button>
+      </div>
+    </div>
+
+    <!-- =========================================================
+         7. SETTINGS / PAUSE MODAL
+         ========================================================= -->
+    <div id="settings-modal" class="modal-backdrop">
+      <div class="modal-card glass-panel relative w-full max-w-[330px] rounded-3xl p-5">
+        <button type="button" onclick="closeSettingsModal()" class="absolute top-3.5 right-3.5 w-8 h-8 rounded-full flex items-center justify-center text-slate-400 hover:text-white hover:bg-white/10">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+        <h2 id="settings-title" class="font-display text-2xl font-bold text-center text-white tracking-wider mb-4">SETTINGS</h2>
+        <div class="space-y-3 mb-4">
+          <div class="bg-slate-900/70 border border-slate-700/60 rounded-2xl px-4 py-3 flex items-center justify-between">
+            <span class="text-sm font-bold text-slate-200 flex items-center gap-2.5">
+              <svg class="w-4 h-4 text-purple-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+              Ambient Music
+            </span>
+            <div id="toggle-bgm" class="toggle-track on" onclick="toggleSetting('bgm')"><div class="toggle-thumb"></div></div>
+          </div>
+          <div class="bg-slate-900/70 border border-slate-700/60 rounded-2xl px-4 py-3 flex items-center justify-between">
+            <span class="text-sm font-bold text-slate-200 flex items-center gap-2.5">
+              <svg class="w-4 h-4 text-cyan-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+              Sound Effects
+            </span>
+            <div id="toggle-sfx" class="toggle-track on" onclick="toggleSetting('sfx')"><div class="toggle-thumb"></div></div>
+          </div>
+          <div class="bg-slate-900/70 border border-slate-700/60 rounded-2xl px-4 py-3 flex items-center justify-between">
+            <span class="text-sm font-bold text-slate-200 flex items-center gap-2.5">
+              <svg class="w-4 h-4 text-amber-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="4" width="10" height="16" rx="2"/><path d="M3 9c-.5 2-.5 4 0 6M21 9c.5 2 .5 4 0 6"/></svg>
+              Vibration
+            </span>
+            <div id="toggle-vib" class="toggle-track on" onclick="toggleSetting('vib')"><div class="toggle-thumb"></div></div>
+          </div>
+        </div>
+        <div id="pause-actions" class="hidden space-y-2">
+          <button type="button" onclick="resumeGame()" class="btn-retry-glow w-full py-3 rounded-xl font-display text-sm font-bold tracking-wider text-white flex items-center justify-center gap-2">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M6.5 4.2c0-.9 1-1.45 1.77-.98l12.4 7.8c.72.45.72 1.51 0 1.96l-12.4 7.8c-.77.47-1.77-.08-1.77-.98V4.2z"/></svg>
+            RESUME GAME
+          </button>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" onclick="closeModal('settings-modal'); startGame();" class="glass-btn py-2.5 rounded-xl font-display text-xs font-bold text-cyan-200 flex items-center justify-center gap-1.5">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+              RESTART
+            </button>
+            <button type="button" onclick="exitToMenu()" class="glass-btn py-2.5 rounded-xl font-display text-xs font-bold text-slate-200 flex items-center justify-center gap-1.5">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9.5L12 3l9 6.5V20a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9.5z"/></svg>
+              MENU
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- =========================================================
+         8. GAME OVER MODAL
+         ========================================================= -->
+    <div id="gameover-modal" class="modal-backdrop">
+      <div class="text-center mb-4">
+        <div class="font-display text-2xl font-bold tracking-widest bg-gradient-to-r from-cyan-300 via-purple-300 to-pink-400 bg-clip-text text-transparent">
+          ORB MERGE
+        </div>
+        <div class="text-[11px] text-slate-400 tracking-wider">Neon Glass Physics</div>
+      </div>
+
+      <div class="modal-card relative w-full max-w-[345px] flex flex-col items-center">
+        <div class="glass-panel relative w-full rounded-3xl pt-9 pb-5 px-5 text-center border-slate-400/30">
+          <!-- Cracked Red Orb Icon -->
+          <div class="absolute -top-8 left-1/2 -translate-x-1/2 cracked-orb-pulse">
+            <svg width="64" height="64" viewBox="0 0 64 64" fill="none">
+              <defs>
+                <radialGradient id="crackedOrbGrad" cx="35%" cy="28%" r="68%">
+                  <stop offset="0%" stop-color="#fecdd3" />
+                  <stop offset="45%" stop-color="#f43f5e" />
+                  <stop offset="100%" stop-color="#4c0519" />
+          <button type="button" onclick="exitToMenu()" class="absolute top-3.5 right-3.5 w-8 h-8 rounded-full flex items-center justify-center text-slate-400 hover:text-white hover:bg-white/10">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+
+          <h2 class="gameover-neon-title font-display text-3xl font-bold tracking-wider mb-3">GAME OVER</h2>
+
+          <div class="bg-slate-950/60 border border-slate-600/35 rounded-2xl p-4 mb-4">
+            <div class="text-[11px] font-extrabold tracking-widest text-slate-300 uppercase">FINAL SCORE:</div>
+
+            <div class="relative flex items-center justify-center gap-3 my-1">
+              <svg class="twinkle-star w-5 h-5 text-amber-300" style="animation-delay: 0s;" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M12 2L14.5 9.5L22 12L14.5 14.5L12 22L9.5 14.5L2 12L9.5 9.5L12 2Z" />
+              </svg>
+              <div id="go-score" class="gold-score-text font-num text-5xl font-bold tracking-tight leading-none">0</div>
+              <svg class="twinkle-star w-5 h-5 text-amber-300" style="animation-delay: 0.7s;" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M12 2L14.5 9.5L22 12L14.5 14.5L12 22L9.5 14.5L2 12L9.5 9.5L12 2Z" />
+              </svg>
+            </div>
+
+            <div id="go-new-best" class="hidden inline-flex items-center gap-1.5 bg-amber-400/15 border border-amber-400/80 text-amber-300 text-[11px] font-extrabold tracking-wider px-3.5 py-0.5 rounded-full mb-2">
+              <span>NEW HIGH SCORE!</span>
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none">
+                <path d="M7 4h10v6a5 5 0 0 1-10 0V4z" fill="url(#trophyGold)" stroke="#fef9c3" stroke-width="1.2"/>
+                <path d="M12 15v3M8.5 20h7" stroke="#fde047" stroke-width="2" stroke-linecap="round"/>
+              </svg>
+            </div>
+
+            <div class="space-y-1 mt-2 text-xs font-semibold text-slate-300">
+              <div>ORBS MERGED: <span id="go-merged" class="font-num text-amber-300 font-extrabold">0</span></div>
+              <div>LARGEST ORB: <span id="go-largest" class="font-num text-amber-300 font-extrabold">LEVEL 1</span></div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5 mb-2.5">
+            <button type="button" onclick="closeModal('gameover-modal'); startGame();" class="btn-retry-glow py-3 rounded-xl font-display text-sm font-bold tracking-wider text-white flex items-center justify-center gap-1.5">
+              <span>RETRY</span>
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+            </button>
+            <button type="button" onclick="exitToMenu()" class="glass-btn py-3 rounded-xl font-display text-xs font-bold tracking-wider text-white flex items-center justify-center gap-1.5">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9.5L12 3l9 6.5V20a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9.5z"/></svg>
+              <span>MAIN MENU</span>
+            </button>
+          </div>
+
+          <button type="button" onclick="shareScore()" class="glass-btn px-7 py-2 rounded-xl font-display text-xs font-bold tracking-wider text-slate-200 inline-flex items-center justify-center gap-2">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
+            <span>SHARE</span>
+          </button>
+        </div>
+
+        <div class="glass-panel -mt-1.5 rounded-b-2xl rounded-t-md px-5 py-2.5 flex items-center gap-3 border-t-0 shadow-xl">
+          <svg class="w-8 h-8 shrink-0" viewBox="0 0 36 36" fill="none">
+            <rect x="4" y="15" width="28" height="15" rx="3" fill="url(#chestBody)" stroke="#fbbf24" stroke-width="2"/>
+            <path d="M5 15c0-4.4 3.6-8 8-8h10c4.4 0 8 3.6 8 8H5z" fill="url(#chestLid)" stroke="#fde047" stroke-width="2"/>
+            <rect x="14.5" y="14" width="7" height="6.5" rx="1.5" fill="#fde047" stroke="#92400e" stroke-width="1.2"/>
+          </svg>
+          <div class="text-left min-w-[110px]">
+            <div id="go-coins" class="font-num text-xs font-extrabold text-amber-300">+0 coins</div>
+            <div class="w-full h-2 bg-slate-900/90 rounded-full overflow-hidden border border-slate-600/40 mt-1">
+              <div id="go-coin-bar" class="h-full bg-gradient-to-r from-amber-400 to-yellow-200 rounded-full transition-all duration-1000 ease-out" style="width: 0%;"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Toast Message Box -->
+    <div id="toast" class="glass-hud rounded-full px-5 py-2.5 text-xs font-bold text-white whitespace-nowrap shadow-2xl"></div>
+  </div>
+
+  <script>
+    'use strict';
+
+    // ---------- 1. ORB EVOLUTION & SKINS DATA ----------
+    const ORB_LEVELS = [
+      { level: 1,  name: 'PEARL',    r: 14, pts: 10,   c1: '#ffffff', c2: '#e2e8f0', c3: '#94a3b8', glow: '#e2e8f0' },
+      { level: 2,  name: 'AZURE',    r: 18, pts: 20,   c1: '#bae6fd', c2: '#38bdf8', c3: '#0284c7', glow: '#38bdf8' },
+      { level: 3,  name: 'MINT',     r: 23, pts: 40,   c1: '#bbf7d0', c2: '#34d399', c3: '#059669', glow: '#34d399' },
+      { level: 4,  name: 'LEMON',    r: 28, pts: 80,   c1: '#fef08a', c2: '#facc15', c3: '#ca8a04', glow: '#facc15' },
+      { level: 5,  name: 'AMBER',    r: 33, pts: 160,  c1: '#fed7aa', c2: '#fb923c', c3: '#c2410c', glow: '#fb923c' },
+      { level: 6,  name: 'CORAL',    r: 38, pts: 320,  c1: '#fbcfe8', c2: '#f472b6', c3: '#be185d', glow: '#f472b6' },
+      { level: 7,  name: 'VIOLET',   r: 44, pts: 640,  c1: '#e9d5ff', c2: '#a855f7', c3: '#6b21a8', glow: '#a855f7' },
+      { level: 8,  name: 'COSMIC',   r: 50, pts: 1280, c1: '#ddd6fe', c2: '#818cf8', c3: '#3730a3', glow: '#818cf8' },
+      { level: 9,  name: 'SOLAR',    r: 57, pts: 2560, c1: '#fef3c7', c2: '#f59e0b', c3: '#b45309', glow: '#f59e0b' },
+      { level: 10, name: 'GOLDEN',   r: 65, pts: 5000, c1: '#ffffff', c2: '#fde047', c3: '#d97706', glow: '#fde047' }
+    ];
+
+    const SKINS = [
+      { id: 'neon_glass',   name: 'NEON GLASS',   desc: 'Translucent glowing orbs',   cost: 0 },
+      { id: 'cosmic_space', name: 'COSMIC SPACE', desc: 'Stardust & orbital rings',   cost: 300 },
+      { id: 'candy_pop',    name: 'CANDY POP',    desc: 'Glossy swirled sweets',      cost: 400 },
+      { id: 'retro_8bit',   name: 'RETRO 8-BIT',  desc: 'Classic pixel art spheres',  cost: 500 },
+      { id: 'cyberpunk',    name: 'CYBERPUNK',    desc: 'Dark circuit neon cores',    cost: 750 },
+      { id: 'mystic_gems',  name: 'MYSTIC GEMS',  desc: 'Faceted glowing crystals',   cost: 1000 }
+    ];
+
+    // ---------- 2. SAFE LOCALSTORAGE PERSISTENCE ----------
+    const SAVE_KEY = 'orb_merge_pro_studio_v2';
+    const defaultSave = {
+      bestScore: 0,
+      coins: 100,
+      unlockedSkins: ['neon_glass'],
+      equippedSkin: 'neon_glass',
+      lastDailyClaim: 0,
+      settings: { bgm: true, sfx: true, vib: true }
+    };
+    let saveData = JSON.parse(JSON.stringify(defaultSave));
+
+    function loadSaveData() {
+      try {
+        const raw = localStorage.getItem(SAVE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === 'object') {
+            saveData = Object.assign({}, defaultSave, parsed, {
+              settings: Object.assign({}, defaultSave.settings, parsed.settings || {})
+            });
+            if (!Array.isArray(saveData.unlockedSkins) || saveData.unlockedSkins.length === 0) {
+              saveData.unlockedSkins = ['neon_glass'];
+            }
+          }
+        }
+      } catch (e) {
+        saveData = JSON.parse(JSON.stringify(defaultSave));
+      }
+    }
+
+    function persistSaveData() {
+      try {
+        localStorage.setItem(SAVE_KEY, JSON.stringify(saveData));
+      } catch (e) {
+        // Ignore storage quota or sandbox errors
+      }
+    }
+
+    // ---------- 3. SAFE WEB AUDIO API SOUND ENGINE ----------
+    class SoundEngine {
+      constructor() {
+        this.ctx = null;
+        this.bgmTimer = null;
+        this.bgmStep = 0;
+        this.chords = [
+          [261.63, 329.63, 392.00, 493.88],
+          [220.00, 261.63, 329.63, 392.00],
+          [174.61, 220.00, 261.63, 329.63],
+          [196.00, 246.94, 293.66, 392.00]
+        ];
+      }
+      unlock() {
+        try {
+          if (!this.ctx) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (!AC) return;
+            this.ctx = new AC();
+          }
+          if (this.ctx.state === 'suspended') {
+            this.ctx.resume().catch(() => {});
+          }
+          if (saveData.settings.bgm && !this.bgmTimer) this.startBGM();
+        } catch (e) {}
+      }
+      startBGM() {
+        try {
+          if (!this.ctx || this.bgmTimer || !saveData.settings.bgm) return;
+          this.bgmTimer = setInterval(() => {
+            try {
+              if (!saveData.settings.bgm || !this.ctx || this.ctx.state !== 'running') return;
+              const now = this.ctx.currentTime;
+              const chord = this.chords[this.bgmStep % this.chords.length];
+              this.bgmStep++;
+              chord.forEach((freq, i) => {
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(freq * (i === 0 ? 0.5 : 1), now);
+                gain.gain.setValueAtTime(0.0001, now);
+                gain.gain.exponentialRampToValueAtTime(0.014, now + 0.6);
+                gain.gain.exponentialRampToValueAtTime(0.0001, now + 2.5);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + 2.6);
+              });
+            } catch (e) {}
+          }, 2600);
+        } catch (e) {}
+      }
+      stopBGM() {
+        if (this.bgmTimer) {
+          clearInterval(this.bgmTimer);
+          this.bgmTimer = null;
+        }
+      }
+      playClick() {
+        try {
+          if (!saveData.settings.sfx || !this.ctx) return;
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(520, now);
+          osc.frequency.exponentialRampToValueAtTime(760, now + 0.05);
+          gain.gain.setValueAtTime(0.07, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+          osc.connect(gain); gain.connect(this.ctx.destination);
+          osc.start(now); osc.stop(now + 0.08);
+        } catch (e) {}
+      }
+      playDrop() {
+        try {
+          if (!saveData.settings.sfx || !this.ctx) return;
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(280, now);
+          osc.frequency.exponentialRampToValueAtTime(140, now + 0.12);
+          gain.gain.setValueAtTime(0.08, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+          osc.connect(gain); gain.connect(this.ctx.destination);
+          osc.start(now); osc.stop(now + 0.15);
+        } catch (e) {}
+      }
+      playClink(vol) {
+        try {
+          if (!saveData.settings.sfx || !this.ctx) return;
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(700 + Math.random() * 250, now);
+          gain.gain.setValueAtTime(Math.min(0.04, vol * 0.025), now);
+          gain.gain.exponentialRampToValueAtTime(0.0005, now + 0.045);
+          osc.connect(gain); gain.connect(this.ctx.destination);
+          osc.start(now); osc.stop(now + 0.05);
+        } catch (e) {}
+      }
+      playMerge(combo, levelIdx) {
+        try {
+          if (!saveData.settings.sfx || !this.ctx) return;
+          const now = this.ctx.currentTime;
+          const baseFreq = 320 + levelIdx * 38 + Math.min(combo, 6) * 45;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(baseFreq * 0.85, now);
+          osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.45, now + 0.14);
+          gain.gain.setValueAtTime(0.12, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+          osc.connect(gain); gain.connect(this.ctx.destination);
+          osc.start(now); osc.stop(now + 0.24);
+        } catch (e) {}
+      }
+      playChime() {
+        try {
+          if (!saveData.settings.sfx || !this.ctx) return;
+          const now = this.ctx.currentTime;
+          [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(freq, now + i * 0.08);
+            gain.gain.setValueAtTime(0.08, now + i * 0.08);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.08 + 0.35);
+            osc.connect(gain); gain.connect(this.ctx.destination);
+            osc.start(now + i * 0.08); osc.stop(now + i * 0.08 + 0.36);
+          });
+        } catch (e) {}
+      }
+      playZap() {
+        try {
+          if (!saveData.settings.sfx || !this.ctx) return;
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(880, now);
+          osc.frequency.exponentialRampToValueAtTime(120, now + 0.2);
+          gain.gain.setValueAtTime(0.09, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+          osc.connect(gain); gain.connect(this.ctx.destination);
+          osc.start(now); osc.stop(now + 0.23);
+        } catch (e) {}
+      }
+      playDanger() {
+        try {
+          if (!saveData.settings.sfx || !this.ctx) return;
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'square';
+          osc.frequency.setValueAtTime(220, now);
+          gain.gain.setValueAtTime(0.04, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+          osc.connect(gain); gain.connect(this.ctx.destination);
+          osc.start(now); osc.stop(now + 0.13);
+        } catch (e) {}
+      }
+    }
+
+    const audio = new SoundEngine();
+
+    function vibrate(ms) {
+      try {
+        if (saveData.settings.vib && navigator.vibrate) navigator.vibrate(ms);
+      } catch (e) {}
+    }
+
+    // ---------- 4. SAFE OFFSCREEN ORB SPRITE CACHE ----------
+    const orbSpriteCache = new Map();
+
+    function drawOrbVector(ctx, x, y, r, levelIdx, skinId, scaleX = 1, scaleY = 1, includeGlow = true) {
+      if (!ctx || !Number.isFinite(r) || r <= 0) return;
+      const def = ORB_LEVELS[levelIdx] || ORB_LEVELS[0];
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(scaleX, scaleY);
+
+      if (skinId === 'retro_8bit') {
+        const step = Math.max(3, Math.floor(r / 4.5));
+        for (let py = -r; py < r; py += step) {
+          for (let px = -r; px < r; px += step) {
+            const dist = Math.hypot(px + step / 2, py + step / 2);
+            if (dist <= r) {
+              ctx.fillStyle = dist > r - step * 1.1 ? def.c3 : (px < -r * 0.15 && py < -r * 0.15 ? def.c1 : def.c2);
+              ctx.fillRect(Math.floor(px), Math.floor(py), step, step);
+            }
+          }
+        }
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(Math.floor(-r * 0.45), Math.floor(-r * 0.45), step, step);
+      } else if (skinId === 'mystic_gems') {
+        const drawHex = (rad) => {
+          ctx.beginPath();
+          for (let i = 0; i < 6; i++) {
+            const a = -Math.PI / 6 + (i * Math.PI * 2) / 6;
+            const px = Math.cos(a) * rad, py = Math.sin(a) * rad;
+            if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+          }
+          ctx.closePath();
+        };
+        const grad = ctx.createRadialGradient(-r * 0.25, -r * 0.25, r * 0.1, 0, 0, r);
+        grad.addColorStop(0, def.c1);
+        grad.addColorStop(0.55, def.c2);
+        grad.addColorStop(1, def.c3);
+        if (includeGlow) { ctx.shadowColor = def.glow; ctx.shadowBlur = 10; }
+        drawHex(r);
+        ctx.fillStyle = grad;
+        ctx.fill();
+        ctx.shadowBlur = 0;
+        ctx.lineWidth = 1.8;
+        ctx.strokeStyle = 'rgba(255,255,255,0.82)';
+        ctx.stroke();
+        drawHex(r * 0.55);
+        ctx.fillStyle = 'rgba(255,255,255,0.24)';
+        ctx.fill();
+      } else {
+        if (includeGlow) {
+          ctx.shadowColor = def.glow;
+          ctx.shadowBlur = levelIdx === 9 ? 16 : 9;
+        }
+        const grad = ctx.createRadialGradient(-r * 0.28, -r * 0.3, r * 0.06, 0, 0, r);
+        if (skinId === 'cyberpunk') {
+          grad.addColorStop(0, '#1e293b');
+          grad.addColorStop(0.7, '#0f172a');
+          grad.addColorStop(1, def.c2);
+        } else if (skinId === 'cosmic_space') {
+          grad.addColorStop(0, def.c1);
+          grad.addColorStop(0.35, def.c2);
+          grad.addColorStop(0.84, '#1e1b4b');
+          grad.addColorStop(1, def.c3);
+        } else {
+          grad.addColorStop(0, def.c1);
+          grad.addColorStop(0.45, def.c2);
+          grad.addColorStop(0.88, def.c3);
+          grad.addColorStop(1, def.glow);
+        }
+        ctx.beginPath();
+        ctx.arc(0, 0, r, 0, Math.PI * 2);
+        ctx.fillStyle = grad;
+        ctx.fill();
+        ctx.shadowBlur = 0;
+
+        if (skinId === 'candy_pop') {
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(0, 0, r, 0, Math.PI * 2);
+          ctx.clip();
+          ctx.strokeStyle = 'rgba(255,255,255,0.45)';
+          ctx.lineWidth = Math.max(3, r * 0.22);
+          for (let i = -2; i <= 2; i++) {
+            ctx.beginPath();
+            ctx.moveTo(-r * 1.2, i * r * 0.55 - r * 0.4);
+            ctx.quadraticCurveTo(0, i * r * 0.55 + r * 0.2, r * 1.2, i * r * 0.55 - r * 0.4);
+            ctx.stroke();
+          }
+          ctx.restore();
+        } else if (skinId === 'cyberpunk') {
+          ctx.strokeStyle = def.glow;
+          ctx.lineWidth = Math.max(1.2, r * 0.055);
+          ctx.beginPath();
+          ctx.arc(0, 0, r * 0.54, 0, Math.PI * 1.35);
+          ctx.stroke();
+        } else if (skinId === 'cosmic_space') {
+          ctx.fillStyle = 'rgba(255,255,255,0.88)';
+          for (let i = 0; i < 4; i++) {
+            const ang = i * 1.55 + levelIdx;
+            const d = r * (0.24 + (i % 3) * 0.2);
+            ctx.beginPath();
+            ctx.arc(Math.cos(ang) * d, Math.sin(ang) * d, Math.max(1, r * 0.05), 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+
+        ctx.beginPath();
+        ctx.arc(0, 0, Math.max(1, r - 0.8), 0, Math.PI * 2);
+        ctx.strokeStyle = skinId === 'cyberpunk' ? def.glow : 'rgba(255,255,255,0.65)';
+        ctx.lineWidth = skinId === 'cyberpunk' ? 2 : 1.5;
+        ctx.stroke();
+
+        if (skinId !== 'cyberpunk') {
+          ctx.fillStyle = 'rgba(255,255,255,0.82)';
+          ctx.beginPath();
+          ctx.ellipse(-r * 0.33, -r * 0.35, r * 0.26, r * 0.12, -0.68, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = 'rgba(255,255,255,0.92)';
+          ctx.beginPath();
+          ctx.arc(-r * 0.5, -r * 0.12, Math.max(1.2, r * 0.065), 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        if (levelIdx === 9) {
+          ctx.fillStyle = '#ffffff';
+          ctx.font = `700 ${Math.floor(r * 0.52)}px Fredoka, Outfit, sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('★', 0, 2);
+        }
+      }
+      ctx.restore();
+    }
+
+    function getCachedOrbSprite(levelIdx, skinId) {
+      try {
+        const key = `${skinId}_${levelIdx}`;
+        let entry = orbSpriteCache.get(key);
+        if (entry) return entry;
+        const r = ORB_LEVELS[levelIdx]?.r;
+        if (!r || r <= 0) return null;
+        const pad = Math.ceil(r * 0.4) + 12;
+        const size = Math.ceil((r + pad) * 2);
+        const off = document.createElement('canvas');
+        off.width = size;
+        off.height = size;
+        const octx = off.getContext('2d');
+        if (!octx) return null;
+        drawOrbVector(octx, size / 2, size / 2, r, levelIdx, skinId, 1, 1, true);
+        entry = { canvas: off, half: size / 2, r };
+        orbSpriteCache.set(key, entry);
+        return entry;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function drawOrbStyled(ctx, x, y, r, levelIdx, skinId, scaleX = 1, scaleY = 1) {
+      if (!ctx || !Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(r) || r <= 0) return;
+      const def = ORB_LEVELS[levelIdx] || ORB_LEVELS[0];
+      if (Math.abs(r - def.r) < 0.6) {
+        const sprite = getCachedOrbSprite(levelIdx, skinId);
+        if (sprite && sprite.canvas) {
+          ctx.save();
+          ctx.translate(x, y);
+          ctx.scale(scaleX, scaleY);
+          ctx.drawImage(sprite.canvas, -sprite.half, -sprite.half);
+          ctx.restore();
+          return;
+        }
+      }
+      drawOrbVector(ctx, x, y, r, levelIdx, skinId, scaleX, scaleY, false);
+    }
+
+    // ---------- 5. TITLE BACKGROUND CANVAS ----------
+    const titleCanvas = document.getElementById('title-bg-canvas');
+    const titleCtx = titleCanvas ? titleCanvas.getContext('2d') : null;
+    const titleOrbs = [
+      { x: 0.22, y: 0.22, r: 22, lvl: 1, speed: 0.9, phase: 0.0 },
+      { x: 0.78, y: 0.20, r: 30, lvl: 6, speed: 0.7, phase: 1.4 },
+      { x: 0.14, y: 0.33, r: 16, lvl: 3, speed: 1.1, phase: 2.2 },
+      { x: 0.87, y: 0.30, r: 15, lvl: 1, speed: 1.2, phase: 3.1 },
+      { x: 0.64, y: 0.15, r: 11, lvl: 5, speed: 1.3, phase: 0.8 },
+      { x: 0.26, y: 0.56, r: 26, lvl: 1, speed: 0.8, phase: 4.0 },
+      { x: 0.72, y: 0.58, r: 34, lvl: 6, speed: 0.65, phase: 5.1 },
+      { x: 0.84, y: 0.50, r: 14, lvl: 3, speed: 1.0, phase: 2.7 }
+    ];
+    const bokehDust = Array.from({ length: 22 }, () => ({
+      x: Math.random(),
+      y: Math.random(),
+      r: 1.2 + Math.random() * 2.4,
+      vy: 0.008 + Math.random() * 0.015,
+      color: ['#67e8f9', '#f472b6', '#fde047', '#c084fc'][Math.floor(Math.random() * 4)],
+      phase: Math.random() * Math.PI * 2
+    }));
+
+    function resizeTitleCanvas() {
+      try {
+        const shell = document.getElementById('app-shell');
+        if (!shell || !titleCanvas) return;
+        const w = Math.max(1, shell.clientWidth || window.innerWidth || 360);
+        const h = Math.max(1, shell.clientHeight || window.innerHeight || 640);
+        const dpr = Math.min(window.devicePixelRatio || 1, 1.75);
+        titleCanvas.width = Math.floor(w * dpr);
+        titleCanvas.height = Math.floor(h * dpr);
+      } catch (e) {}
+    }
+
+    function renderTitleBg(time) {
+      if (state.inGame || !titleCtx || !titleCanvas) return;
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.75);
+      const w = titleCanvas.width / dpr;
+      const h = titleCanvas.height / dpr;
+      if (w <= 0 || h <= 0) return;
+
+      titleCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      titleCtx.clearRect(0, 0, w, h);
+
+      const t = time * 0.001;
+      for (const d of bokehDust) {
+        d.y -= d.vy * 0.016;
+        if (d.y < -0.05) { d.y = 1.05; d.x = Math.random(); }
+        const alpha = 0.25 + 0.45 * (0.5 + 0.5 * Math.sin(t * 2 + d.phase));
+        titleCtx.save();
+        titleCtx.globalAlpha = alpha;
+        titleCtx.fillStyle = d.color;
+        titleCtx.beginPath();
+        titleCtx.arc(d.x * w, d.y * h, d.r, 0, Math.PI * 2);
+        titleCtx.fill();
+        titleCtx.restore();
+      }
+
+      for (const o of titleOrbs) {
+        const ox = o.x * w + Math.sin(t * o.speed + o.phase) * 10;
+        const oy = o.y * h + Math.cos(t * o.speed * 0.85 + o.phase) * 12;
+        titleCtx.save();
+        titleCtx.globalAlpha = 0.86;
+        drawOrbStyled(titleCtx, ox, oy, o.r, o.lvl, saveData.equippedSkin);
+        titleCtx.restore();
+      }
+    }
+
+    // ---------- 6. GAMEPLAY STATE & CANVAS ----------
+    const V_W = 360;
+    const V_H = 520;
+    const JAR_LEFT = 22;
+    const JAR_RIGHT = V_W - 22;
+    const JAR_TOP = 98;
+    const JAR_BOTTOM = V_H - 16;
+    const DANGER_Y = JAR_TOP + 54;
+    const DROP_Y = 50;
+
+    const state = {
+      inGame: false,
+      paused: false,
+      gameOver: false,
+      score: 0,
+      displayScore: 0,
+      orbsMerged: 0,
+      largestLevel: 0,
+      currentLevel: 0,
+      nextLevel: 1,
+      dropperX: V_W / 2,
+      targetDropperX: V_W / 2,
+      canDrop: true,
+      dropCooldown: 0,
+      orbs: [],
+      particles: [],
+      rays: [],
+      shockwaves: [],
+      popups: [],
+      combo: 0,
+      comboTimer: 0,
+      feverActive: false,
+      feverTimer: 0,
+      overflowTimer: 0,
+      lastDangerPulse: 0,
+      shakePowerupsFree: 2,
+      zapPowerupsFree: 1,
+      zapMode: false,
+      screenShake: 0,
+      selectedSkinPreview: 'neon_glass'
+    };
+
+    let orbIdCounter = 1;
+    const canvas = document.getElementById('game-canvas');
+    const ctx = canvas ? canvas.getContext('2d') : null;
+    let renderScale = 1, offsetX = 0, offsetY = 0;
+
+    function resizeCanvas() {
+      try {
+        resizeTitleCanvas();
+        const wrap = document.getElementById('canvas-wrap');
+        if (!wrap || !canvas) return;
+        const rect = wrap.getBoundingClientRect();
+        const w = Math.max(1, rect.width || 340);
+        const h = Math.max(1, rect.height || 480);
+        const dpr = Math.min(window.devicePixelRatio || 1, 1.75);
+        canvas.width = Math.floor(w * dpr);
+        canvas.height = Math.floor(h * dpr);
+        renderScale = Math.max(0.1, Math.min(w / V_W, h / V_H));
+        offsetX = (w - V_W * renderScale) / 2;
+        offsetY = (h - V_H * renderScale) / 2;
+      } catch (e) {}
+    }
+    window.addEventListener('resize', resizeCanvas);
+
+    // ---------- 7. INTRO SEQUENCE: PRO STUDIO (1.4s) -> LOADING BAR (0.8s) -> TITLE ----------
+    let introDone = false;
+    let introTimers = [];
+    let loadingRaf = null;
+
+    function finishIntro() {
+      if (introDone) return;
+      introDone = true;
+      introTimers.forEach(clearTimeout);
+      if (loadingRaf) cancelAnimationFrame(loadingRaf);
+      const intro = document.getElementById('intro-screen');
+      if (intro) {
+        intro.style.opacity = '0';
+        intro.style.pointerEvents = 'none';
+        setTimeout(() => { intro.style.display = 'none'; }, 460);
+      }
+    }
+
+    function skipIntro() {
+      audio.unlock();
+      finishIntro();
+    }
+
+    function runIntroSequence() {
+      const barWrap = document.getElementById('loading-bar-wrap');
+      const barFill = document.getElementById('loading-bar-fill');
+      const pctEl = document.getElementById('loading-pct');
+
+      // After 1.4s PRO STUDIO splash, show and animate loading bar (0% -> 100% in 0.8s)
+      introTimers.push(setTimeout(() => {
+        if (introDone) return;
+        if (barWrap) barWrap.classList.add('active');
+        const start = performance.now();
+        const duration = 800;
+
+        function tickLoad(now) {
+          if (introDone) return;
+          const p = Math.min(1, (now - start) / duration);
+          const pct = Math.floor(p * 100);
+          if (barFill) barFill.style.width = pct + '%';
+          if (pctEl) pctEl.textContent = pct + '%';
+          if (p < 1) {
+            loadingRaf = requestAnimationFrame(tickLoad);
+          } else {
+            introTimers.push(setTimeout(finishIntro, 120));
+          }
+        }
+        loadingRaf = requestAnimationFrame(tickLoad);
+      }, 1400));
+    }
+
+    // ---------- 8. UI & MODALS ----------
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      if (!t) return;
+      t.textContent = msg;
+      t.classList.add('show');
+      clearTimeout(t._timer);
+      t._timer = setTimeout(() => t.classList.remove('show'), 2200);
+    }
+
+    function updateMenuUI() {
+      document.getElementById('menu-best-score').textContent = saveData.bestScore.toLocaleString();
+      document.getElementById('menu-coins').textContent = saveData.coins.toLocaleString();
+      document.getElementById('skins-coins').textContent = saveData.coins.toLocaleString();
+      const canClaim = (Date.now() - saveData.lastDailyClaim) >= 24 * 60 * 60 * 1000;
+      document.getElementById('daily-dot').classList.toggle('hidden', !canClaim);
+    }
+
+    function claimDailyReward() {
+      audio.unlock();
+      const now = Date.now();
+      if ((now - saveData.lastDailyClaim) < 24 * 60 * 60 * 1000) {
+        audio.playClick();
+        showToast('Daily reward already claimed today!');
+        return;
+      }
+      saveData.lastDailyClaim = now;
+      saveData.coins += 150;
+      persistSaveData();
+      audio.playChime();
+      vibrate(25);
+      updateMenuUI();
+      showToast('🎉 Claimed +150 Daily Coins!');
+    }
+
+    function openModal(id) {
+      audio.unlock();
+      audio.playClick();
+      if (id === 'evolution-modal') renderEvolutionGrid();
+      if (id === 'skins-modal') {
+        state.selectedSkinPreview = saveData.equippedSkin;
+        renderSkinsModal();
+      }
+      if (id === 'settings-modal') {
+        document.getElementById('settings-title').textContent = state.inGame ? 'PAUSED' : 'SETTINGS';
+        document.getElementById('pause-actions').classList.toggle('hidden', !state.inGame);
+      }
+      const el = document.getElementById(id);
+      if (el) el.classList.add('open');
+    }
+
+    function closeModal(id) {
+      audio.playClick();
+      const el = document.getElementById(id);
+      if (el) el.classList.remove('open');
+    }
+
+    function pauseGame() {
+      if (!state.inGame || state.gameOver) return;
+      state.paused = true;
+      openModal('settings-modal');
+    }
+
+    function resumeGame() {
+      state.paused = false;
+      closeModal('settings-modal');
+    }
+
+    function closeSettingsModal() {
+      if (state.inGame && !state.gameOver) state.paused = false;
+      closeModal('settings-modal');
+    }
+
+    function exitToMenu() {
+      audio.playClick();
+      state.inGame = false;
+      state.paused = false;
+      state.gameOver = false;
+      document.getElementById('settings-modal').classList.remove('open');
+      document.getElementById('gameover-modal').classList.remove('open');
+      document.getElementById('game-screen').classList.add('hidden');
+      document.getElementById('title-screen').classList.remove('hidden');
+      resizeCanvas();
+      updateMenuUI();
+    }
+
+    function updateSettingsUI() {
+      document.getElementById('toggle-bgm').classList.toggle('on', saveData.settings.bgm);
+      document.getElementById('toggle-sfx').classList.toggle('on', saveData.settings.sfx);
+      document.getElementById('toggle-vib').classList.toggle('on', saveData.settings.vib);
+      const soundOn = saveData.settings.sfx || saveData.settings.bgm;
+      const svgOn = `<svg class="w-8 h-8 text-cyan-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="rgba(56,189,248,0.3)"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>`;
+      const svgOff = `<svg class="w-8 h-8 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>`;
+      const hudOn = `<svg class="w-4 h-4 text-cyan-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>`;
+      const hudOff = `<svg class="w-4 h-4 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>`;
+      const tIcon = document.getElementById('title-sound-icon');
+      const hIcon = document.getElementById('hud-sound-icon');
+      if (tIcon) tIcon.innerHTML = soundOn ? svgOn : svgOff;
+      if (hIcon) hIcon.innerHTML = soundOn ? hudOn : hudOff;
+    }
+
+    function toggleSetting(key) {
+      audio.unlock();
+      saveData.settings[key] = !saveData.settings[key];
+      persistSaveData();
+      updateSettingsUI();
+      if (key === 'bgm') {
+        if (saveData.settings.bgm) audio.startBGM();
+        else audio.stopBGM();
+      }
+      audio.playClick();
+    }
+
+    function toggleQuickMute() {
+      audio.unlock();
+      const anyOn = saveData.settings.bgm || saveData.settings.sfx;
+      saveData.settings.bgm = !anyOn;
+      saveData.settings.sfx = !anyOn;
+      persistSaveData();
+      updateSettingsUI();
+      if (saveData.settings.bgm) audio.startBGM();
+      else audio.stopBGM();
+    }
+
+    // ---------- 9. EVOLUTION & SKINS UI ----------
+    function renderEvolutionGrid() {
+      const grid = document.getElementById('evolution-grid');
+      if (!grid) return;
+      grid.innerHTML = '';
+      ORB_LEVELS.forEach((orb, idx) => {
+        const isMax = idx === 9;
+        const card = document.createElement('div');
+        card.className = isMax
+          ? 'col-span-2 bg-gradient-to-r from-amber-500/20 via-yellow-500/15 to-amber-500/20 border border-amber-400/70 rounded-2xl p-3 flex items-center justify-between'
+          : 'bg-slate-900/75 border border-slate-700/60 rounded-2xl p-2.5 flex flex-col items-center text-center';
+        const c = document.createElement('canvas');
+        c.width = 64; c.height = 64;
+        c.className = isMax ? 'w-14 h-14' : 'w-12 h-12 mb-1';
+        drawOrbStyled(c.getContext('2d'), 32, 32, Math.min(24, 12 + idx * 1.4), idx, saveData.equippedSkin);
+
+        if (isMax) {
+          card.innerHTML = `
+            <div class="flex items-center gap-3">
+              <div class="slot"></div>
+              <div class="text-left">
+                <div class="text-[10px] font-black text-amber-300 tracking-wider">👑 LEVEL 10 ULTIMATE</div>
+                <div class="text-xs font-bold text-white">${orb.name}</div>
+              </div>
+            </div>
+            <div class="font-num text-sm font-bold text-amber-300">${orb.pts.toLocaleString()}</div>
+          `;
+          card.querySelector('.slot').appendChild(c);
+        } else {
+          card.appendChild(c);
+          const meta = document.createElement('div');
+          meta.innerHTML = `<div class="text-xs font-bold text-white">Level ${orb.level}</div><div class="text-[10px] text-slate-400">${orb.pts.toLocaleString()} pts</div>`;
+          card.appendChild(meta);
+        }
+        grid.appendChild(card);
+      });
+    }
+
+    function renderSkinsModal() {
+      updateMenuUI();
+      const grid = document.getElementById('skins-grid');
+      if (!grid) return;
+      grid.innerHTML = '';
+      SKINS.forEach(skin => {
+        const unlocked = saveData.unlockedSkins.includes(skin.id);
+        const equipped = saveData.equippedSkin === skin.id;
+        const selected = state.selectedSkinPreview === skin.id;
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.className = `rounded-2xl p-2 flex flex-col items-center text-center transition border ${
+          selected ? 'bg-cyan-500/20 border-cyan-400 shadow-[0_0_14px_rgba(34,211,238,0.35)]' : 'bg-slate-900/75 border-slate-700/60'
+        }`;
+        card.onclick = () => { audio.playClick(); state.selectedSkinPreview = skin.id; renderSkinsModal(); };
+
+        const c = document.createElement('canvas');
+        c.width = 56; c.height = 56; c.className = 'w-11 h-11 mb-1';
+        drawOrbStyled(c.getContext('2d'), 28, 28, 18, 6, skin.id);
+        card.appendChild(c);
+
+        const label = document.createElement('div');
+        label.className = 'text-[9px] font-black tracking-wide text-white leading-tight';
+        label.textContent = skin.name;
+        card.appendChild(label);
+
+        const badge = document.createElement('div');
+        badge.className = 'text-[9px] font-bold mt-1 ' + (equipped ? 'text-cyan-300' : unlocked ? 'text-emerald-400' : 'text-amber-300');
+        badge.textContent = equipped ? '✓ Equipped' : unlocked ? 'Unlocked' : `🪙 ${skin.cost}`;
+        card.appendChild(badge);
+        grid.appendChild(card);
+      });
+
+      const sel = SKINS.find(s => s.id === state.selectedSkinPreview) || SKINS[0];
+      const pc = document.getElementById('skin-preview-canvas');
+      if (pc) {
+        const pctx = pc.getContext('2d');
+        pctx.clearRect(0, 0, pc.width, pc.height);
+        drawOrbStyled(pctx, 64, 36, 19, 1, sel.id);
+        drawOrbStyled(pctx, 120, 36, 26, 6, sel.id);
+        drawOrbStyled(pctx, 176, 36, 21, 9, sel.id);
+      }
+      document.getElementById('skin-preview-name').textContent = `${sel.name} — ${sel.desc}`;
+
+      const btn = document.getElementById('skin-action-btn');
+      const unlocked = saveData.unlockedSkins.includes(sel.id);
+      btn.textContent = saveData.equippedSkin === sel.id ? 'EQUIPPED ✓' : unlocked ? 'EQUIP THEME' : `BUY FOR ${sel.cost} COINS`;
+    }
+
+    function handleSkinAction() {
+      const sel = SKINS.find(s => s.id === state.selectedSkinPreview) || SKINS[0];
+      if (saveData.unlockedSkins.includes(sel.id)) {
+        saveData.equippedSkin = sel.id;
+        persistSaveData();
+        audio.playClick();
+        renderSkinsModal();
+        drawNextOrbPreview();
+        showToast(`Theme "${sel.name}" equipped!`);
+      } else if (saveData.coins >= sel.cost) {
+        saveData.coins -= sel.cost;
+        saveData.unlockedSkins.push(sel.id);
+        saveData.equippedSkin = sel.id;
+        persistSaveData();
+        audio.playChime();
+        vibrate(25);
+        renderSkinsModal();
+        drawNextOrbPreview();
+        showToast(`🎉 Unlocked ${sel.name}!`);
+      } else {
+        audio.playDanger();
+        showToast(`Need ${sel.cost - saveData.coins} more coins!`);
+      }
+    }
+
+    // ---------- 10. GAMEPLAY LOGIC ----------
+    function randomSpawnLevel() {
+      const r = Math.random();
+      if (r < 0.36) return 0;
+      if (r < 0.68) return 1;
+      if (r < 0.88) return 2;
+      return 3;
+    }
+
+    function startGame() {
+      audio.unlock();
+      audio.playClick();
+      document.getElementById('title-screen').classList.add('hidden');
+      document.getElementById('gameover-modal').classList.remove('open');
+      document.getElementById('game-screen').classList.remove('hidden');
+
+      state.inGame = true;
+      state.paused = false;
+      state.gameOver = false;
+      state.score = 0;
+      state.displayScore = 0;
+      state.orbsMerged = 0;
+      state.largestLevel = 0;
+      state.orbs = [];
+      state.particles = [];
+      state.rays = [];
+      state.shockwaves = [];
+      state.popups = [];
+      state.combo = 0;
+      state.comboTimer = 0;
+      state.feverActive = false;
+      state.feverTimer = 0;
+      state.overflowTimer = 0;
+      state.shakePowerupsFree = 2;
+      state.zapPowerupsFree = 1;
+      state.zapMode = false;
+      state.canDrop = true;
+      state.dropCooldown = 0;
+      state.dropperX = V_W / 2;
+      state.targetDropperX = V_W / 2;
+      state.currentLevel = randomSpawnLevel();
+      state.nextLevel = randomSpawnLevel();
+
+      document.getElementById('hud-score').textContent = '0';
+      document.getElementById('combo-pill').classList.remove('show');
+      document.getElementById('danger-banner').classList.add('hidden');
+      requestAnimationFrame(() => {
+        resizeCanvas();
+        updateHUD();
+        drawNextOrbPreview();
+      });
+    }
+
+    function updateHUD() {
+      document.getElementById('hud-best').textContent = Math.max(state.score, saveData.bestScore).toLocaleString();
+      const hudCoins = document.getElementById('hud-coins');
+      if (hudCoins) hudCoins.textContent = saveData.coins.toLocaleString();
+      document.getElementById('shake-badge').textContent = state.shakePowerupsFree > 0 ? `${state.shakePowerupsFree} FREE` : '50 C';
+      document.getElementById('zap-badge').textContent = state.zapPowerupsFree > 0 ? `${state.zapPowerupsFree} FREE` : '75 C';
+      document.getElementById('zap-banner').classList.toggle('hidden', !state.zapMode);
+    }
+
+    function drawNextOrbPreview() {
+      const c = document.getElementById('next-orb-canvas');
+      const wrap = document.getElementById('next-orb-wrap');
+      if (!c) return;
+      const cctx = c.getContext('2d');
+      cctx.clearRect(0, 0, c.width, c.height);
+      drawOrbStyled(cctx, 16, 16, 11.5, state.nextLevel, saveData.equippedSkin);
+      if (wrap) {
+        wrap.classList.remove('next-orb-pop');
+        void wrap.offsetWidth;
+        wrap.classList.add('next-orb-pop');
+      }
+    }
+
+    function useShakePowerup() {
+      if (!state.inGame || state.paused || state.gameOver || state.orbs.length === 0) return;
+      audio.unlock();
+      if (state.shakePowerupsFree > 0) state.shakePowerupsFree--;
+      else if (saveData.coins >= 50) { saveData.coins -= 50; persistSaveData(); }
+      else { showToast('Not enough coins (Need 50)!'); return; }
+
+      state.orbs.forEach(o => {
+        o.vx += (Math.random() - 0.5) * 260;
+        o.vy -= 140 + Math.random() * 120;
+      });
+      state.screenShake = 11;
+      audio.playDrop();
+      vibrate(35);
+      updateHUD();
+      showToast('📳 Glass Tank Shaken!');
+    }
+
+    function toggleZapPowerup() {
+      if (!state.inGame || state.paused || state.gameOver || state.orbs.length === 0) return;
+      audio.unlock();
+      if (state.zapMode) { state.zapMode = false; updateHUD(); return; }
+      if (state.zapPowerupsFree === 0 && saveData.coins < 75) { showToast('Not enough coins (Need 75)!'); return; }
+      state.zapMode = true;
+      audio.playClick();
+      updateHUD();
+    }
+
+    function dropCurrentOrb() {
+      if (!state.canDrop || state.paused || state.gameOver || state.zapMode) return;
+      const def = ORB_LEVELS[state.currentLevel];
+      const clampedX = Math.max(JAR_LEFT + def.r + 3, Math.min(JAR_RIGHT - def.r - 3, state.dropperX));
+      state.orbs.push({
+        id: orbIdCounter++,
+        level: state.currentLevel,
+        r: def.r,
+        x: clampedX,
+        y: DROP_Y,
+        vx: (Math.random() - 0.5) * 5,
+        vy: 35,
+        age: 0,
+        scaleX: 1.16,
+        scaleY: 0.84,
+        merged: false
+      });
+      audio.playDrop();
+      state.canDrop = false;
+      state.dropCooldown = 0.42;
+      state.currentLevel = state.nextLevel;
+      state.nextLevel = randomSpawnLevel();
+      drawNextOrbPreview();
+    }
+
+    function spawnMergeFX(x, y, levelIdx, pts) {
+      const def = ORB_LEVELS[levelIdx] || ORB_LEVELS[0];
+      state.shockwaves.push({ x, y, r: def.r * 0.5, maxR: def.r * 2.4, alpha: 0.95, color: def.glow });
+
+      const rayCount = levelIdx >= 7 ? 12 : 8;
+      for (let i = 0; i < rayCount; i++) {
+        if (state.rays.length >= 28) state.rays.shift();
+        const ang = (i * Math.PI * 2) / rayCount + Math.random() * 0.25;
+        state.rays.push({
+          x, y, ang,
+          dist: def.r * 0.55,
+          len: 10 + Math.random() * 14,
+          spd: 110 + Math.random() * 60,
+          color: i % 2 === 0 ? '#fde047' : '#f472b6',
+          life: 0.34,
+          maxLife: 0.34
+        });
+      }
+
+      const pCount = levelIdx >= 7 ? 16 : 10;
+      for (let i = 0; i < pCount; i++) {
+        if (state.particles.length >= 45) state.particles.shift();
+        const ang = Math.random() * Math.PI * 2;
+        const spd = 65 + Math.random() * 155;
+        state.particles.push({
+          x, y,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd,
+          size: 2 + Math.random() * 3.5,
+          color: i % 2 === 0 ? def.c1 : def.glow,
+          life: 0.45 + Math.random() * 0.2,
+          maxLife: 0.65
+        });
+      }
+
+      if (pts > 0) {
+        state.popups.push({
+          x, y: y - def.r * 0.25,
+          text: `+${pts}`,
+          color: '#fde047',
+          life: 0.92,
+          maxLife: 0.92
+        });
+      }
+    }
+
+    function showComboBanner() {
+      const pill = document.getElementById('combo-pill');
+      const txt = document.getElementById('combo-pill-text');
+      if (!pill || !txt) return;
+      txt.textContent = state.feverActive ? `FEVER x${state.combo}! 🔥` : `COMBO x${state.combo}!`;
+      pill.classList.remove('show');
+      void pill.offsetWidth;
+      pill.classList.add('show');
+    }
+
+    function triggerGameOver() {
+      state.gameOver = true;
+      state.inGame = false;
+      const isNewBest = state.score > saveData.bestScore;
+      if (isNewBest) saveData.bestScore = state.score;
+
+      const coinsEarned = Math.max(15, Math.floor(state.score / 75));
+      saveData.coins += coinsEarned;
+      persistSaveData();
+
+      document.getElementById('go-new-best').classList.toggle('hidden', !isNewBest);
+      document.getElementById('go-merged').textContent = state.orbsMerged;
+      document.getElementById('go-largest').textContent = `LEVEL ${state.largestLevel + 1} (${ORB_LEVELS[state.largestLevel].name})`;
+      document.getElementById('go-coins').textContent = `+${coinsEarned} coins`;
+
+      const scoreEl = document.getElementById('go-score');
+      const coinBar = document.getElementById('go-coin-bar');
+      scoreEl.textContent = '0';
+      coinBar.style.width = '0%';
+
+      document.getElementById('gameover-modal').classList.add('open');
+      audio.playChime();
+      vibrate(70);
+
+      const target = state.score;
+      const startTime = performance.now();
+      const duration = 900;
+      function countUp(now) {
+        const p = Math.min(1, (now - startTime) / duration);
+        const eased = 1 - Math.pow(1 - p, 3);
+        scoreEl.textContent = Math.floor(target * eased).toLocaleString();
+        if (p < 1) requestAnimationFrame(countUp);
+      }
+      requestAnimationFrame(countUp);
+      setTimeout(() => { coinBar.style.width = Math.min(100, 30 + (coinsEarned % 70)) + '%'; }, 160);
+    }
+
+    function shareScore() {
+      const text = `🔮 I scored ${state.score.toLocaleString()} in ORB MERGE (Reached LEVEL ${state.largestLevel + 1} ${ORB_LEVELS[state.largestLevel].name})!`;
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); showToast('📋 Score copied to clipboard!'); }
+      catch (e) { showToast('Score ready to share!'); }
+      document.body.removeChild(ta);
+    }
+
+    // ---------- 11. POINTER & TOUCH INPUT ----------
+    let isPointerDown = false;
+    function getVirtualCoords(clientX, clientY) {
+      const rect = canvas.getBoundingClientRect();
+      return {
+        vx: (clientX - rect.left - offsetX) / (renderScale || 1),
+        vy: (clientY - rect.top - offsetY) / (renderScale || 1)
+      };
+    }
+
+    function handlePointerDown(clientX, clientY) {
+      audio.unlock();
+      if (!state.inGame || state.paused || state.gameOver) return;
+      const { vx, vy } = getVirtualCoords(clientX, clientY);
+
+      if (state.zapMode) {
+        for (let i = state.orbs.length - 1; i >= 0; i--) {
+          const o = state.orbs[i];
+          if (Math.hypot(vx - o.x, vy - o.y) <= o.r + 12) {
+            if (state.zapPowerupsFree > 0) state.zapPowerupsFree--;
+            else { saveData.coins -= 75; persistSaveData(); }
+            spawnMergeFX(o.x, o.y, o.level, 0);
+            state.orbs.splice(i, 1);
+            state.zapMode = false;
+            audio.playZap();
+            vibrate(30);
+            updateHUD();
+            showToast('⚡ Orb Vaporized!');
+            return;
+          }
+        }
+        return;
+      }
+
+      isPointerDown = true;
+      const def = ORB_LEVELS[state.currentLevel];
+      state.targetDropperX = Math.max(JAR_LEFT + def.r + 3, Math.min(JAR_RIGHT - def.r - 3, vx));
+    }
+
+    function handlePointerMove(clientX) {
+      if (!state.inGame || state.paused || state.gameOver || state.zapMode) return;
+      if (!isPointerDown && window.matchMedia('(pointer: coarse)').matches) return;
+      const { vx } = getVirtualCoords(clientX, 0);
+      const def = ORB_LEVELS[state.currentLevel];
+      state.targetDropperX = Math.max(JAR_LEFT + def.r + 3, Math.min(JAR_RIGHT - def.r - 3, vx));
+    }
+
+    function handlePointerUp() {
+      if (!isPointerDown) return;
+      isPointerDown = false;
+      dropCurrentOrb();
+    }
+
+    if (canvas) {
+      canvas.addEventListener('mousedown', e => handlePointerDown(e.clientX, e.clientY));
+      window.addEventListener('mousemove', e => handlePointerMove(e.clientX));
+      window.addEventListener('mouseup', () => handlePointerUp());
+      canvas.addEventListener('touchstart', e => { e.preventDefault(); if (e.touches[0]) handlePointerDown(e.touches[0].clientX, e.touches[0].clientY); }, { passive: false });
+      canvas.addEventListener('touchmove', e => { e.preventDefault(); if (e.touches[0]) handlePointerMove(e.touches[0].clientX); }, { passive: false });
+      canvas.addEventListener('touchend', e => { e.preventDefault(); handlePointerUp(); }, { passive: false });
+    }
+
+    // ---------- 12. FIXED-ACCUMULATOR 60FPS PHYSICS ----------
+    const FIXED_DT = 1 / 60;
+    let physicsAccumulator = 0;
+
+    function stepPhysicsFixed(dt) {
+      state.dropperX += (state.targetDropperX - state.dropperX) * Math.min(1, dt * 18);
+
+      if (state.displayScore < state.score) {
+        state.displayScore += Math.max(1, Math.ceil((state.score - state.displayScore) * dt * 14));
+        if (state.displayScore > state.score) state.displayScore = state.score;
+        document.getElementById('hud-score').textContent = state.displayScore.toLocaleString();
+      }
+
+      if (!state.canDrop) {
+        state.dropCooldown -= dt;
+        if (state.dropCooldown <= 0) state.canDrop = true;
+      }
+
+      if (state.comboTimer > 0) {
+        state.comboTimer -= dt;
+        if (state.comboTimer <= 0) {
+          state.combo = 0;
+          document.getElementById('combo-pill').classList.remove('show');
+        }
+      }
+
+      if (state.feverActive) {
+        state.feverTimer -= dt;
+        if (state.feverTimer <= 0) state.feverActive = false;
+      }
+
+      if (state.screenShake > 0) state.screenShake = Math.max(0, state.screenShake - dt * 28);
+
+      const GRAVITY = 1300;
+      const SUBSTEPS = 6;
+      const subDt = dt / SUBSTEPS;
+      const mergesThisFrame = [];
+
+      for (let step = 0; step < SUBSTEPS; step++) {
+        for (let i = 0; i < state.orbs.length; i++) {
+          const o = state.orbs[i];
+          o.vy += GRAVITY * subDt;
+          o.x += o.vx * subDt;
+          o.y += o.vy * subDt;
+          o.vx *= 0.9985;
+          o.vy *= 0.9992;
+
+          if (o.x - o.r < JAR_LEFT) {
+            o.x = JAR_LEFT + o.r;
+            o.vx = Math.abs(o.vx) * 0.3;
+          } else if (o.x + o.r > JAR_RIGHT) {
+            o.x = JAR_RIGHT - o.r;
+            o.vx = -Math.abs(o.vx) * 0.3;
+          }
+          if (o.y + o.r > JAR_BOTTOM) {
+            if (Math.abs(o.vy) > 95 && step === 0) {
+              audio.playClink(Math.abs(o.vy) / 80);
+              o.scaleX = 1.12;
+              o.scaleY = 0.88;
+            }
+            o.y = JAR_BOTTOM - o.r;
+            o.vy = -Math.abs(o.vy) * 0.2;
+            o.vx *= 0.91;
+          }
+        }
+
+        for (let i = 0; i < state.orbs.length; i++) {
+          const a = state.orbs[i];
+          if (a.merged) continue;
+          for (let j = i + 1; j < state.orbs.length; j++) {
+            const b = state.orbs[j];
+            if (b.merged) continue;
+
+            const dx = b.x - a.x;
+            const dy = b.y - a.y;
+            const distSq = dx * dx + dy * dy;
+            const minDist = a.r + b.r;
+
+            if (distSq < minDist * minDist) {
+              if (a.level === b.level && a.level < ORB_LEVELS.length - 1) {
+                a.merged = true;
+                b.merged = true;
+                mergesThisFrame.push({ a, b });
+                continue;
+              }
+              const dist = Math.sqrt(distSq) || 0.001;
+              const nx = dx / dist, ny = dy / dist;
+              const overlap = minDist - dist;
+              const mA = a.r * a.r, mB = b.r * b.r, totalM = mA + mB;
+              const rA = mB / totalM, rB = mA / totalM;
+
+              a.x -= nx * overlap * rA * 0.88;
+              a.y -= ny * overlap * rA * 0.88;
+              b.x += nx * overlap * rB * 0.88;
+              b.y += ny * overlap * rB * 0.88;
+
+              const rvx = b.vx - a.vx, rvy = b.vy - a.vy;
+              const velAlongNormal = rvx * nx + rvy * ny;
+              if (velAlongNormal < 0) {
+                if (step === 0 && Math.abs(velAlongNormal) > 85) audio.playClink(Math.abs(velAlongNormal) / 70);
+                const jImp = -(1 + 0.22) * velAlongNormal / (1 / mA + 1 / mB);
+                a.vx -= (jImp * nx) / mA;
+                a.vy -= (jImp * ny) / mA;
+                b.vx += (jImp * nx) / mB;
+                b.vy += (jImp * ny) / mB;
+              }
+            }
+          }
+        }
+      }
+
+      if (mergesThisFrame.length > 0) {
+        state.orbs = state.orbs.filter(o => !o.merged);
+        mergesThisFrame.forEach(({ a, b }) => {
+          const newLvl = a.level + 1;
+          const def = ORB_LEVELS[newLvl];
+          const mx = (a.x + b.x) / 2;
+          const my = (a.y + b.y) / 2;
+
+          state.orbs.push({
+            id: orbIdCounter++,
+            level: newLvl,
+            r: def.r,
+            x: Math.max(JAR_LEFT + def.r, Math.min(JAR_RIGHT - def.r, mx)),
+            y: Math.min(JAR_BOTTOM - def.r, my),
+            vx: (a.vx + b.vx) * 0.28,
+            vy: -70,
+            age: 0.5,
+            scaleX: 1.3,
+            scaleY: 0.74,
+            merged: false
+          });
+
+          state.orbsMerged++;
+          if (newLvl > state.largestLevel) state.largestLevel = newLvl;
+          state.combo++;
+          state.comboTimer = 2.0;
+
+          if (state.combo >= 4) {
+            state.feverActive = true;
+            state.feverTimer = 5.5;
+          }
+          if (state.combo >= 2) showComboBanner();
+
+          const pts = def.pts * (state.feverActive ? 2 : 1);
+          state.score += pts;
+          state.screenShake = Math.min(9, 2.5 + newLvl * 0.6);
+
+          spawnMergeFX(mx, my, newLvl, pts);
+          audio.playMerge(state.combo, newLvl);
+          vibrate(newLvl >= 7 ? 28 : 14);
+        });
+        updateHUD();
+      }
+
+      let anyAbove = false;
+      for (const o of state.orbs) {
+        o.age += dt;
+        o.scaleX += (1 - o.scaleX) * Math.min(1, dt * 13);
+        o.scaleY += (1 - o.scaleY) * Math.min(1, dt * 13);
+        if (o.age > 1.2 && (o.y - o.r) < DANGER_Y) anyAbove = true;
+      }
+
+      const dangerBanner = document.getElementById('danger-banner');
+      if (anyAbove) {
+        state.overflowTimer += dt;
+        if (state.overflowTimer > 1.1) {
+          const rem = Math.max(0, 4.1 - state.overflowTimer);
+          dangerBanner.classList.remove('hidden');
+          document.getElementById('danger-timer-text').textContent = rem.toFixed(1) + 's';
+          if (performance.now() - state.lastDangerPulse > 750) {
+            state.lastDangerPulse = performance.now();
+            audio.playDanger();
+          }
+          if (rem <= 0) {
+            dangerBanner.classList.add('hidden');
+            triggerGameOver();
+          }
+        }
+      } else {
+        state.overflowTimer = Math.max(0, state.overflowTimer - dt * 2.2);
+        if (state.overflowTimer <= 1.1) dangerBanner.classList.add('hidden');
+      }
+
+      for (let i = state.particles.length - 1; i >= 0; i--) {
+        const p = state.particles[i];
+        p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 240 * dt; p.life -= dt;
+        if (p.life <= 0) { state.particles[i] = state.particles[state.particles.length - 1]; state.particles.pop(); }
+      }
+      for (let i = state.rays.length - 1; i >= 0; i--) {
+        const ray = state.rays[i];
+        ray.dist += ray.spd * dt; ray.life -= dt;
+        if (ray.life <= 0) { state.rays[i] = state.rays[state.rays.length - 1]; state.rays.pop(); }
+      }
+      for (let i = state.shockwaves.length - 1; i >= 0; i--) {
+        const sw = state.shockwaves[i];
+        sw.r += (sw.maxR - sw.r) * dt * 10; sw.alpha -= dt * 2.2;
+        if (sw.alpha <= 0) { state.shockwaves[i] = state.shockwaves[state.shockwaves.length - 1]; state.shockwaves.pop(); }
+      }
+      for (let i = state.popups.length - 1; i >= 0; i--) {
+        const pop = state.popups[i];
+        pop.y -= 44 * dt; pop.life -= dt;
+        if (pop.life <= 0) { state.popups[i] = state.popups[state.popups.length - 1]; state.popups.pop(); }
+      }
+    }
+
+    function updatePhysics(frameDt) {
+      if (!state.inGame || state.paused || state.gameOver) {
+        physicsAccumulator = 0;
+        return;
+      }
+      physicsAccumulator += Math.min(0.033, Math.max(0, frameDt));
+      let steps = 0;
+      while (physicsAccumulator >= FIXED_DT && steps < 3) {
+        stepPhysicsFixed(FIXED_DT);
+        physicsAccumulator -= FIXED_DT;
+        steps++;
+      }
+    }
+
+    // ---------- 13. 3D GLASS TANK & GAMEPLAY RENDERER ----------
+    function renderGame() {
+      if (!ctx || !canvas) return;
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.75);
+      const cw = canvas.width / dpr;
+      const ch = canvas.height / dpr;
+      if (cw <= 0 || ch <= 0) return;
+
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, cw, ch);
+      if (!state.inGame && !state.gameOver) return;
+
+      const sx = state.screenShake > 0 ? (Math.random() - 0.5) * state.screenShake : 0;
+      const sy = state.screenShake > 0 ? (Math.random() - 0.5) * state.screenShake : 0;
+
+      ctx.save();
+      ctx.translate(offsetX + sx, offsetY + sy);
+      ctx.scale(renderScale, renderScale);
+
+      // 1. Glass Tank Background
+      const tankGrad = ctx.createLinearGradient(JAR_LEFT, JAR_TOP, JAR_RIGHT, JAR_BOTTOM);
+      tankGrad.addColorStop(0, 'rgba(30, 58, 95, 0.24)');
+      tankGrad.addColorStop(0.5, 'rgba(15, 23, 42, 0.34)');
+      tankGrad.addColorStop(1, 'rgba(88, 28, 135, 0.22)');
+      ctx.beginPath();
+      ctx.roundRect(JAR_LEFT, JAR_TOP, JAR_RIGHT - JAR_LEFT, JAR_BOTTOM - JAR_TOP, [10, 10, 26, 26]);
+      ctx.fillStyle = tankGrad;
+      ctx.fill();
+
+      // Subtle Danger Line
+      ctx.save();
+      ctx.setLineDash([7, 7]);
+      ctx.strokeStyle = state.overflowTimer > 1.1 ? 'rgba(251, 113, 133, 0.92)' : 'rgba(244, 63, 94, 0.36)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(JAR_LEFT + 8, DANGER_Y);
+      ctx.lineTo(JAR_RIGHT - 8, DANGER_Y);
+      ctx.stroke();
+      ctx.restore();
+
+      // 2. Glass Dropper Tube & Aim Line
+      if (!state.zapMode && !state.gameOver) {
+        const curDef = ORB_LEVELS[state.currentLevel];
+        const tubeW = Math.max(44, curDef.r * 2 + 12);
+
+        if (state.canDrop) {
+          ctx.save();
+          ctx.setLineDash([5, 6]);
+          ctx.strokeStyle = 'rgba(56, 189, 248, 0.58)';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(state.dropperX, DROP_Y + curDef.r + 4);
+          ctx.lineTo(state.dropperX, JAR_BOTTOM - 4);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        const tubeGrad = ctx.createLinearGradient(state.dropperX - tubeW / 2, 0, state.dropperX + tubeW / 2, 0);
+        tubeGrad.addColorStop(0, 'rgba(103, 232, 249, 0.28)');
+        tubeGrad.addColorStop(0.35, 'rgba(255, 255, 255, 0.08)');
+        tubeGrad.addColorStop(1, 'rgba(103, 232, 249, 0.25)');
+        ctx.beginPath();
+        ctx.roundRect(state.dropperX - tubeW / 2, -6, tubeW, DROP_Y + curDef.r + 12, [0, 0, tubeW / 2, tubeW / 2]);
+        ctx.fillStyle = tubeGrad;
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(125, 211, 252, 0.65)';
+        ctx.lineWidth = 1.8;
+        ctx.stroke();
+
+        if (state.canDrop) {
+          drawOrbStyled(ctx, state.dropperX, DROP_Y, curDef.r, state.currentLevel, saveData.equippedSkin);
+        }
+      }
+
+      // 3. Active Orbs
+      for (const o of state.orbs) {
+        drawOrbStyled(ctx, o.x, o.y, o.r, o.level, saveData.equippedSkin, o.scaleX, o.scaleY);
+      }
+
+      // 4. Directional Merge Rays
+      ctx.save();
+      ctx.lineWidth = 2.6;
+      ctx.lineCap = 'round';
+      for (const ray of state.rays) {
+        ctx.globalAlpha = Math.max(0, ray.life / ray.maxLife);
+        ctx.strokeStyle = ray.color;
+        ctx.beginPath();
+        ctx.moveTo(ray.x + Math.cos(ray.ang) * ray.dist, ray.y + Math.sin(ray.ang) * ray.dist);
+        ctx.lineTo(ray.x + Math.cos(ray.ang) * (ray.dist + ray.len), ray.y + Math.sin(ray.ang) * (ray.dist + ray.len));
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // 5. Shockwaves & Particles
+      ctx.save();
+      ctx.lineWidth = 3;
+      for (const sw of state.shockwaves) {
+        ctx.globalAlpha = Math.max(0, sw.alpha);
+        ctx.strokeStyle = sw.color;
+        ctx.beginPath();
+        ctx.arc(sw.x, sw.y, sw.r, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      for (const p of state.particles) {
+        ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+
+      // 6. Floating Gold Score Popups
+      ctx.save();
+      ctx.font = '700 20px Fredoka, Outfit, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.lineWidth = 4.5;
+      ctx.strokeStyle = 'rgba(120, 53, 15, 0.92)';
+      ctx.lineJoin = 'round';
+      for (const pop of state.popups) {
+        ctx.globalAlpha = Math.max(0, pop.life / pop.maxLife);
+        ctx.fillStyle = pop.color;
+        ctx.strokeText(pop.text, pop.x, pop.y);
+        ctx.fillText(pop.text, pop.x, pop.y);
+      }
+      ctx.restore();
+
+      // 7. Neon Glass Tank Border (layered soft glow, zero shadowBlur)
+      ctx.save();
+      const borderGrad = ctx.createLinearGradient(JAR_LEFT, JAR_TOP, JAR_RIGHT, JAR_BOTTOM);
+      if (state.feverActive) {
+        borderGrad.addColorStop(0, '#fde047');
+        borderGrad.addColorStop(0.5, '#f472b6');
+        borderGrad.addColorStop(1, '#a855f7');
+      } else if (state.overflowTimer > 1.1) {
+        borderGrad.addColorStop(0, '#fb7185');
+        borderGrad.addColorStop(1, '#e11d48');
+      } else {
+        borderGrad.addColorStop(0, '#67e8f9');
+        borderGrad.addColorStop(0.55, '#38bdf8');
+        borderGrad.addColorStop(1, '#c084fc');
+      }
+      ctx.beginPath();
+      ctx.roundRect(JAR_LEFT, JAR_TOP, JAR_RIGHT - JAR_LEFT, JAR_BOTTOM - JAR_TOP, [10, 10, 26, 26]);
+      ctx.globalAlpha = 0.24;
+      ctx.strokeStyle = state.feverActive ? '#f472b6' : '#22d3ee';
+      ctx.lineWidth = 8;
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+      ctx.strokeStyle = borderGrad;
+      ctx.lineWidth = 3.2;
+      ctx.stroke();
+      ctx.restore();
+
+      ctx.restore();
+    }
+
+    // ---------- 14. MAIN 60FPS ANIMATION LOOP ----------
+    let lastTime = 0;
+    function gameLoop(timestamp) {
+      try {
+        const dt = Math.min(0.033, Math.max(0.001, (timestamp - lastTime) / 1000 || 0.016));
+        lastTime = timestamp;
+        renderTitleBg(timestamp);
+        updatePhysics(dt);
+        renderGame();
+      } catch (e) {
+        // Keep loop alive even if an unexpected frame error occurs
+      }
+      requestAnimationFrame(gameLoop);
+    }
+
+    // Start immediately on DOMContentLoaded (do NOT block on external fonts/assets)
+    document.addEventListener('DOMContentLoaded', () => {
+      try {
+        loadSaveData();
+        updateMenuUI();
+        updateSettingsUI();
+        resizeCanvas();
+        runIntroSequence();
+        requestAnimationFrame(gameLoop);
+      } catch (e) {
+        finishIntro();
+      }
+    });
+  </script>
+</body>
+</html>
